@@ -189,7 +189,7 @@ async function sync(){
 async function openData(){
   const d=await api({action:'load'});
   isAdmin=d.admin;store.set('np_name',d.name);
-  logs=d.logs;cloud.rates=d.rates;
+  logs=d.logs;cloud.rates=d.rates;siteMap=d.sitemap||{};
   cloud.sent=new Map(logs.map(l=>[l.id,shape(l)]));
   cloud.sentRates=new Map(Object.entries(d.rates).map(([n,r])=>[n,JSON.stringify(r)]));
   const box=store.get('np_outbox');
@@ -235,7 +235,7 @@ async function libs(){
 }
 // 月の一覧のPDF。1ページ34行で分ける
 function listPages(list){
-  const all=[['日付','職人','現場名','時間','立替'],...list.map(l=>[l.date.slice(5).replace('-','/'),l.name,l.site,l.start+'〜'+l.end,paid(l)?yen(paid(l)):''])];
+  const all=[['日付','職人','現場名','時間','立替'],...list.map(l=>[l.date.slice(5).replace('-','/'),l.name,tag(l),l.start+'〜'+l.end,paid(l)?yen(paid(l)):''])];
   const total=list.reduce((a,l)=>a+paid(l),0), pages=[];
   for(let i=1;i<all.length;i+=34)pages.push(`<div class="sheet"><h1 style="letter-spacing:0;text-indent:0">${month.replace('-','年')}月 現場日報</h1>
     <table class="inv"><colgroup><col style="width:10%"><col style="width:20%"><col style="width:39%"><col style="width:17%"><col style="width:14%"></colgroup>
@@ -273,6 +273,11 @@ async function savePdf(filename){
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 // 領収書: 1件の記録に何枚でも付く。前の版の記録(パーキング1枚)も読めるようにする
 const TYPES=['パーキング','高速代','ガソリン代','材料代'];
+const CLIENTS=['フロンティア','ZenCraft','円満堂','藤澤建設','三清社','匠和','サンクレス'];
+let siteMap={};
+const tag=l=>l.client?l.client+' '+l.site:l.site;
+const clientList=()=>[...new Set([...CLIENTS,...Object.keys(siteMap),...logs.map(l=>l.client).filter(Boolean)])];
+const sitesOf=c=>[...new Set([...logs.filter(l=>l.client===c).sort((a,b)=>b.date.localeCompare(a.date)).map(l=>l.site),...(siteMap[c]||[])])];
 logs.forEach(l=>{if(!l.receipts){l.receipts=l.photo||l.parking?[{type:'パーキング',photo:l.photo||'',amount:l.parking||0}]:[];delete l.photo;delete l.parking}});
 const paid=(l,t)=>l.receipts.filter(r=>!t||r.type===t).reduce((a,r)=>a+(r.amount||0),0);
 const yen=n=>'¥'+n.toLocaleString();
@@ -310,7 +315,7 @@ $('#toLogin').onclick=()=>login();
 const head=t=>{document.body.classList.remove('login');$('#toLogin').hidden=false;$('#menu').hidden=true;$('#who').innerHTML=esc(t)+' <button id="out">戻る</button>';$('#out').onclick=login};
 
 function item(l,admin){
-  return `<div class="item"><div><b>${esc(l.site)}</b><small>${l.date.slice(5).replace('-','/')} ${admin?esc(l.name)+' ':''}${l.start}〜${l.end}</small>
+  return `<div class="item"><div><b>${esc(l.site)}</b><small>${l.client?esc(l.client)+' ':''}${l.date.slice(5).replace('-','/')} ${admin?esc(l.name)+' ':''}${l.start}〜${l.end}</small>
   ${l.receipts.map((r,i)=>`<span class="rc">${r.photo?`<img class="thumb" src="${r.photo}" data-id="${l.id}" alt="領収書">`:''}<small>${r.type}${!admin&&r.amount?' '+yen(r.amount):''}</small>${admin?`<input class="amt" type="number" inputmode="numeric" data-amt="${l.id}" data-i="${i}" value="${r.amount||''}" placeholder="金額 円">`:''}</span>`).join('')}</div>
   <button class="x" data-del="${l.id}">削除</button></div>`;
 }
@@ -341,7 +346,7 @@ function invoice(name,ym,back){
   for(let d=1;d<=31;d++){
     const day=d<=last?list.filter(l=>+l.date.slice(8)===d):[];
     const col=fn=>day.map(l=>'<div>'+fn(l)+'</div>').join('');
-    rows+=`<tr><td class="c">${d<=last?d:''}</td><td>${col(l=>esc(l.site))}</td><td class="c">${col(()=>1)}</td><td class="n">${col(l=>boss?'<select class="pi" aria-label="単価" data-id="'+l.id+'">'+priceOptions(price(l))+'</select>':num(price(l)))}</td><td class="n">${col(l=>num(price(l)))}</td></tr>`;
+    rows+=`<tr><td class="c">${d<=last?d:''}</td><td>${col(l=>esc(tag(l)))}</td><td class="c">${col(()=>1)}</td><td class="n">${col(l=>boss?'<select class="pi" aria-label="単価" data-id="'+l.id+'">'+priceOptions(price(l))+'</select>':num(price(l)))}</td><td class="n">${col(l=>num(price(l)))}</td></tr>`;
   }
   const foot=(t,v)=>`<tr><td colspan="4" class="n">${t}</td><td class="n">${v}</td></tr>`;
   const field=(k,t,v,type)=>`<label>${t}</label><input data-k="${esc(k)}" type="${type||'text'}" value="${esc(v||'')}">`;
@@ -373,7 +378,7 @@ function invoice(name,ym,back){
   document.querySelectorAll('.pi').forEach(i=>i.onchange=()=>{const l=logs.find(x=>x.id==i.dataset.id);l.price=+i.value.replace(/[^0-9]/g,'')||0;save('nippo_logs',logs);again()});
   $('#prof').onclick=()=>profile(name,()=>invoice(name,ym,back));
   $('#xl').onclick=()=>saveFile(`請求書_${name}_${ym}.csv`,csvBlob([['請求書',ym],['宛先','オンソー有限会社 御中'],['請求元',r.company||name],['住所',r.addr],['登録番号',r.reg],[],
-    ['日付','現場名','数量','単価','金額'],...list.map(l=>[l.date,l.site,1,price(l),price(l)]),[],['','','','小計',sub],['','','','消費税',tax],...extra.map(([t,v])=>['','','',t+'(立替・税込)',v]),['','','','合計',total]]));
+    ['日付','現場名','数量','単価','金額'],...list.map(l=>[l.date,tag(l),1,price(l),price(l)]),[],['','','','小計',sub],['','','','消費税',tax],...extra.map(([t,v])=>['','','',t+'(立替・税込)',v]),['','','','合計',total]]));
   $('#pr').onclick=()=>{if(list.some(l=>!price(l))){say('単価を入れてください');return}savePdf(`請求書_${name}_${ym}.pdf`)};
 }
 
@@ -406,11 +411,12 @@ function worker(){
   head(user);home();photo='';
   const mine=logs.filter(l=>l.name===user).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
   const from=new Date(Date.now()-30*864e5).toISOString().slice(0,10);
-  let recent=[...new Set(logs.filter(l=>l.date>=from).sort((a,b)=>b.date.localeCompare(a.date)).map(l=>l.site))];
-  if(!recent.length)recent=sites;
+  const lastClient=(mine[0]&&mine[0].client)||'';
   $('#app').innerHTML=`<form class="card" id="f">
   <label>日付</label><input type="date" id="date" value="${today()}" required>
-  <label>現場名</label><select id="sel"><option value="">選択してください</option>${recent.map(s=>`<option>${esc(s)}</option>`).join('')}<option value="__new">＋ 新しい現場を入力</option></select>
+  <label>元請</label><select id="cl"><option value="">選択してください</option>${clientList().map(c=>`<option${c===lastClient?' selected':''}>${esc(c)}</option>`).join('')}<option value="__new">＋ 新しい元請を入力</option></select>
+  <input id="client" placeholder="元請名を入力" hidden style="margin-top:8px">
+  <label>現場名</label><select id="sel"></select>
   <input id="site" placeholder="現場名を入力" hidden style="margin-top:8px">
   <div class="row"><div><label>開始</label><input type="time" id="start" value="08:00" required></div>
   <div><label>終了</label><input type="time" id="end" value="17:00" required></div></div>
@@ -420,7 +426,15 @@ function worker(){
   <div class="card"><button type="button" class="big sub" id="me" style="margin-top:0">事業者情報</button></div>
   <div class="card"><label>対象月</label><input type="month" id="im" value="${today().slice(0,7)}"><button class="big sub" id="inv">請求書を作成</button></div>
   <div class="card"><b>稼働履歴</b>${mine.map(l=>item(l)).join('')||'<p>データはありません</p>'}</div>`;
-  $('#sel').onchange=e=>{const n=e.target.value==='__new';$('#site').hidden=!n;$('#site').required=n;if(n)$('#site').focus()};
+  const curClient=()=>$('#cl').value==='__new'?$('#client').value.trim():$('#cl').value;
+  const fillSites=()=>{const c=$('#cl').value;$('#client').hidden=c!=='__new';$('#client').required=c==='__new';
+    const opts=c&&c!=='__new'?sitesOf(c):[];
+    $('#sel').innerHTML=c?'<option value="">選択してください</option>'+opts.map(x=>`<option>${esc(x)}</option>`).join('')+'<option value="__new">＋ 新しい現場を入力</option>':'<option value="">先に元請を選んでください</option>';
+    $('#sel').disabled=!c;if(c==='__new'||(c&&!opts.length)){$('#sel').value='__new'}
+    $('#sel').onchange()};
+  $('#sel').onchange=()=>{const n=$('#sel').value==='__new';$('#site').hidden=!n;$('#site').required=n;if(n&&document.activeElement===$('#sel'))$('#site').focus()};
+  $('#cl').onchange=()=>{fillSites();if($('#cl').value==='__new')$('#client').focus()};
+  fillSites();
   let shots=[],type='';
   const drawShots=()=>{document.querySelectorAll('[data-scan]').forEach(b=>{const n=shots.filter(r=>r.type===TYPES[b.dataset.scan]).length;b.classList.toggle('done',n>0);b.querySelector('em').textContent=n?n+'枚':''});$('#shots').innerHTML=shots.map((r,i)=>`<div class="item"><img class="thumb" src="${r.photo}" alt="領収書"><div>${r.type}</div><button type="button" class="x" data-off="${i}">取り消す</button></div>`).join('');
     document.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{shots.splice(b.dataset.off,1);drawShots()})};
@@ -431,7 +445,8 @@ function worker(){
       shots.push({type:kind,photo:c.toDataURL('image/jpeg',.6),amount:0});drawShots();URL.revokeObjectURL(img.src)};
     img.src=URL.createObjectURL(file)};
   $('#f').onsubmit=e=>{e.preventDefault();
-    const l={id:Date.now(),name:user,date:$('#date').value,site:$('#sel').value==='__new'?$('#site').value.trim():$('#sel').value,start:$('#start').value,end:$('#end').value,receipts:shots};
+    const l={id:Date.now(),name:user,date:$('#date').value,client:curClient(),site:$('#sel').value==='__new'?$('#site').value.trim():$('#sel').value,start:$('#start').value,end:$('#end').value,receipts:shots};
+    if(!l.client){say('元請を選択してください');return}
     if(!l.site){say('現場名を選択してください');return}
     logs.push(l);if(!save('nippo_logs',logs)){logs.pop();return}
     if(!sites.includes(l.site)){sites.push(l.site);save('nippo_sites',sites)}
@@ -457,7 +472,7 @@ function admin(){setTimeout(home);
   <button class="big" id="openInv">請求書を表示</button><button class="big sub" id="openProf">事業者情報</button>`:'<p>職人の記録がありません</p>'}</div>
   ${table('現場別集計','site')}${table('担当者別集計','name')}${fold('稼働明細',list.map(l=>item(l,true)).join('')||'<p>記録がありません</p>')}`;
   $('#mon').onchange=e=>{month=e.target.value;admin()};
-  $('#csv').onclick=()=>saveFile(`現場日報_${month}.csv`,csvBlob([['日付','現場名','職人','開始','終了',...TYPES.map(t=>t+'(円)'),'領収書の枚数'],...list.map(l=>[l.date,l.site,l.name,l.start,l.end,...TYPES.map(t=>paid(l,t)),l.receipts.length])]));
+  $('#csv').onclick=()=>saveFile(`現場日報_${month}.csv`,csvBlob([['日付','元請','現場名','職人','開始','終了',...TYPES.map(t=>t+'(円)'),'領収書の枚数'],...list.map(l=>[l.date,l.client||'',l.site,l.name,l.start,l.end,...TYPES.map(t=>paid(l,t)),l.receipts.length])]));
   $('#mpdf').onclick=()=>saveList(list);
   if(all.length){const sel=()=>picked=all[+($('#who2').value||0)];
     $('#who2').onchange=sel;
