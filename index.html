@@ -32,7 +32,7 @@ td.n,th.n{text-align:right}
 #viewer{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center}
 #viewer img{max-width:95%;max-height:95%}
 .sec{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 8px;font-size:14px;color:#566}.sec small{font-size:12px;color:#8a949e}
-.scans{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.scans{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .scan{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 2px 12px;border:1px solid #dde3e9;border-radius:16px;background:#fff;color:#16202a;font:inherit;font-size:13.5px;font-weight:600;white-space:nowrap;box-shadow:0 1px 2px #0000000a;-webkit-tap-highlight-color:transparent}
 .scan:active{transform:scale(.96)}
 .scan i{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:var(--t);color:var(--c)}
@@ -272,7 +272,7 @@ async function savePdf(filename){
 }
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 // 領収書: 1件の記録に何枚でも付く。前の版の記録(パーキング1枚)も読めるようにする
-const TYPES=['パーキング','高速代','ガソリン代'];
+const TYPES=['パーキング','高速代','ガソリン代','材料代'];
 logs.forEach(l=>{if(!l.receipts){l.receipts=l.photo||l.parking?[{type:'パーキング',photo:l.photo||'',amount:l.parking||0}]:[];delete l.photo;delete l.parking}});
 const paid=(l,t)=>l.receipts.filter(r=>!t||r.type===t).reduce((a,r)=>a+(r.amount||0),0);
 const yen=n=>'¥'+n.toLocaleString();
@@ -397,10 +397,11 @@ function profile(name,back){
     r.at=Date.now();rates[name]=r;if(save('nippo_rates',rates)){back();say('登録しました')}};
 }
 
-// 領収書ボタンの色と絵(パーキング・高速代・ガソリン代)
+// 領収書ボタンの色と絵(パーキング・高速代・ガソリン代・材料代)
 const SCAN=[['#1d5fa8','#e8f1fb','<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M10 16V8h3a2.5 2.5 0 0 1 0 5h-3"/>'],
   ['#1e7a52','#e6f4ee','<path d="M8 4 4 20M16 4l4 16M12 5v2M12 11v2M12 17v2"/>'],
-  ['#a85d10','#fcf0e2','<path d="M5 20V6a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v14M4 20h11M7.5 8h4M14 11h2a1.5 1.5 0 0 1 1.500 1.5V16a1.5 1.5 0 0 0 3 0V9l-3-3"/>']];
+  ['#a85d10','#fcf0e2','<path d="M5 20V6a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v14M4 20h11M7.5 8h4M14 11h2a1.5 1.5 0 0 1 1.500 1.5V16a1.5 1.5 0 0 0 3 0V9l-3-3"/>'],
+  ['#6b3fa0','#f1eaf9','<path d="M12 3 4 7v10l8 4 8-4V7l-8-4Z"/><path d="M4 7l8 4 8-4M12 11v10"/>']];
 function worker(){
   head(user);home();photo='';
   const mine=logs.filter(l=>l.name===user).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
