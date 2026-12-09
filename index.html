@@ -154,7 +154,7 @@ const API="https://script.google.com/macros/s/AKfycbyNdRjq_Y0JnJYHplG8ndTwKSbM7T
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 let cloud={rates:{},sent:new Map(),sentRates:new Map()}, queue=Promise.resolve(), token=store.get('np_token'), isAdmin=false;
 const load=(k,d)=>k==='nippo_rates'?structuredClone(cloud.rates):k==='nippo_logs'?d:store.get(k)??d;
-const save=(k,v)=>{if(k==='nippo_sitelist'){queue=queue.then(()=>api({action:'savesites',sites:v})).catch(()=>say('現場の登録を送れませんでした。電波のよい所でやり直してください'));return true}if(k==='nippo_rates')cloud.rates=structuredClone(v);else if(k!=='nippo_logs'){store.set(k,v);return true}push();return true};
+const save=(k,v)=>{if(k==='nippo_siteadd'){queue=queue.then(async()=>{const r=await api({action:'addsite',client:v[0],site:v[1]});siteList=r.sites||siteList}).catch(()=>say('現場の追加を送れませんでした。電波のよい所でやり直してください'));return true}if(k==='nippo_sitelist'){queue=queue.then(()=>api({action:'savesites',sites:v})).catch(()=>say('現場の登録を送れませんでした。電波のよい所でやり直してください'));return true}if(k==='nippo_rates')cloud.rates=structuredClone(v);else if(k!=='nippo_logs'){store.set(k,v);return true}push();return true};
 async function api(q){
   const r=await fetch(API,{method:'POST',body:JSON.stringify({...q,token})});
   const j=await r.json();
@@ -273,7 +273,7 @@ async function savePdf(filename){
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 // 領収書: 1件の記録に何枚でも付く。前の版の記録(パーキング1枚)も読めるようにする
 const TYPES=['パーキング','高速代','ガソリン代','材料代'];
-const CLIENTS=['フロンティア','ZenCraft','円満堂','藤澤建設','三清社','匠和','サンクレス'];
+const CLIENTS=['フロンティアコンサルティング','ZenCraft','三清社','円満堂','匠和','藤澤建設','サンクレス','太平エンジニアリング','シー・スペース'];
 let siteList=load('nippo_sitelist',[]); // 登録済みの現場 [[元請,現場名],...] 管理者だけが登録する
 const tag=l=>l.client?l.client+' '+l.site:l.site;
 const clientList=()=>[...new Set([...CLIENTS,...siteList.map(x=>x[0])])];
@@ -502,18 +502,30 @@ function openWheel(sel,btn){
   list.scrollTop=on?on.offsetTop-list.offsetTop-96:0;
 }
 const closeWheel=()=>$('#wheel').style.display='none';
-// 元請 → 現場名 の順に、下から出るリストで選ぶ
-function openList(title,items,cb,empty){
+// 元請 → 現場名 の順に、下から出るリストで選ぶ。足りないものは「＋」で追加(全員の選択肢に出る)
+function showWheel(){
+  $('#wheel').style.display='flex';
+  const box=$('#wheel>div');box.style.marginTop='0px';box.style.marginTop=Math.max(8,(innerHeight-box.offsetHeight)/2)+'px';$('#wlist').scrollTop=0;
+}
+function openList(title,items,cb,add){
   const list=$('#wlist');list.textContent='';
   const h=document.createElement('div');h.textContent=title;h.style.cssText='font-size:14px;color:#6b7783;font-weight:700;pointer-events:none';list.append(h);
-  if(!items.length){const d=document.createElement('div');d.textContent=empty;d.style.color='#8a949e';list.append(d)}
-  items.forEach(t=>{const d=document.createElement('div');d.textContent=t;d.onclick=()=>{closeWheel();cb(t)};list.append(d)});
-  $('#wheel').style.display='flex';
-  const box=$('#wheel>div');box.style.marginTop='0px';box.style.marginTop=Math.max(8,(innerHeight-box.offsetHeight)/2)+'px';list.scrollTop=0;
+  if(add){const d=document.createElement('div');d.textContent=add.label;d.style.cssText='color:#1b6fb0;font-weight:800';d.onclick=()=>{closeWheel();setTimeout(add.run,60)};list.append(d)}
+  items.forEach(t=>{const d=document.createElement('div');d.textContent=t;d.onclick=()=>{closeWheel();setTimeout(()=>cb(t),60)};list.append(d)});
+  showWheel();
+}
+function askText(title,cb){
+  const list=$('#wlist');list.textContent='';
+  const h=document.createElement('div');h.textContent=title;h.style.cssText='font-size:15px;color:#33404d;font-weight:700;pointer-events:none';
+  const inp=document.createElement('input');inp.placeholder='ここに入力';inp.style.cssText='width:100%;margin:12px 0';
+  const b=document.createElement('button');b.type='button';b.className='big';b.textContent='決定';
+  b.onclick=()=>{const v=inp.value.trim();if(!v){say('入力してください');return}closeWheel();setTimeout(()=>cb(v),60)};
+  list.append(h,inp,b);showWheel();inp.focus();
 }
 function chooseSite(cb){
-  const cs=[...new Set(siteList.map(x=>x[0]))];
-  openList('元請を選んでください',cs,c=>setTimeout(()=>openList('現場名を選んでください(元請: '+c+')',siteList.filter(x=>x[0]===c).map(x=>x[1]),s=>cb(c,s),'現場がありません'),60),'現場が登録されていません。管理者に登録を頼んでください');
+  const done=(c,n)=>{if(!siteList.some(x=>x[0]===c&&x[1]===n)){siteList.push([c,n]);save('nippo_siteadd',[c,n])}cb(c,n)};
+  const pickSite=c=>openList('現場名を選んでください(元請: '+c+')',siteList.filter(x=>x[0]===c).map(x=>x[1]),n=>cb(c,n),{label:'＋ 新しい現場を追加',run:()=>askText('現場名を入力してください(元請: '+c+')',n=>done(c,n))});
+  openList('元請を選んでください',clientList(),pickSite,{label:'＋ 元請を追加',run:()=>askText('元請の名前を入力してください',c=>askText('現場名を入力してください(元請: '+c+')',n=>done(c,n)))});
 }
 $('#wno').onclick=closeWheel;
 $('#wheel').onclick=e=>{if(e.target.id==='wheel')closeWheel()};
