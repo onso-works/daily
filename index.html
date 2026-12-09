@@ -150,12 +150,12 @@ header #out[hidden]{display:none}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const API="https://script.google.com/macros/s/AKfycbyNdRjq_Y0JnJYHplG8ndTwKSbM7TmxpqNXwLkXHGp-4VVb3ekVeWZO4-gSB2J08uM5/exec";
-const BUILD="1209-1909";
+const BUILD="1209-1923";
 // 本番の保存: Google(Code.gs)とのやりとり。build.js が画面に組み込む
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 let cloud={rates:{},sent:new Map(),sentRates:new Map()}, queue=Promise.resolve(), token=store.get('np_token'), isAdmin=false;
 const load=(k,d)=>k==='nippo_rates'?structuredClone(cloud.rates):k==='nippo_logs'?d:store.get(k)??d;
-const save=(k,v)=>{if(k==='nippo_siteadd'){queue=queue.then(async()=>{const r=await api({action:'addsite',client:v[0],site:v[1]});siteList=r.sites||siteList}).catch(()=>say('現場の追加を送れませんでした。電波のよい所でやり直してください'));return true}if(k==='nippo_sitelist'){queue=queue.then(()=>api({action:'savesites',sites:v})).catch(()=>say('現場の登録を送れませんでした。電波のよい所でやり直してください'));return true}if(k==='nippo_rates')cloud.rates=structuredClone(v);else if(k!=='nippo_logs'){store.set(k,v);return true}push();return true};
+const save=(k,v)=>{if(k==='nippo_siteadd'){queue=queue.then(async()=>{const r=await api({action:'addsite',client:v[0],site:v[1],sales:v[2]});siteList=r.sites||siteList}).catch(()=>say('現場の追加を送れませんでした。電波のよい所でやり直してください'));return true}if(k==='nippo_sitelist'){queue=queue.then(()=>api({action:'savesites',sites:v})).catch(()=>say('現場の登録を送れませんでした。電波のよい所でやり直してください'));return true}if(k==='nippo_rates')cloud.rates=structuredClone(v);else if(k!=='nippo_logs'){store.set(k,v);return true}push();return true};
 async function api(q){
   const r=await fetch(API,{method:'POST',body:JSON.stringify({...q,token})});
   const j=await r.json();
@@ -301,7 +301,7 @@ function login(){
   user=null;photo='';token=null;store.set('np_token',null);logs=[];cloud={rates:{},sent:new Map(),sentRates:new Map()};
   $('#toLogin').hidden=true;$('#who').innerHTML='';$('#menu').hidden=true;
   document.body.classList.add('login');
-  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p><p style="font-size:11px;opacity:.55;margin-top:6px">版 1209-1909</p></div>
+  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p><p style="font-size:11px;opacity:.55;margin-top:6px">版 1209-1923</p></div>
   <form class="card" id="lg"><label>名前</label><input id="nm" required autocomplete="username" value="${esc(store.get('np_name')||'')}">
   <label>暗証番号</label><input id="pw" type="password" required autocomplete="current-password">
   <button class="big">ログイン</button></form>
@@ -441,7 +441,7 @@ function worker(){
       shots.push({type:kind,photo:c.toDataURL('image/jpeg',.6),amount:0});drawShots();URL.revokeObjectURL(img.src)};
     img.src=URL.createObjectURL(file)};
   $('#f').onsubmit=e=>{e.preventDefault();
-    const l={id:Date.now(),name:user,date:$('#date').value,client:pc,site:ps,start:$('#start').value,end:$('#end').value,receipts:shots};
+    const l={id:Date.now(),name:user,date:$('#date').value,client:pc,site:ps,sales:(siteList.find(x=>x[0]===pc&&x[1]===ps)||[])[2]||'',start:$('#start').value,end:$('#end').value,receipts:shots};
     if(!l.site){say('現場名を選択してください');return}
     logs.push(l);if(!save('nippo_logs',logs)){logs.pop();return}
     if(!sites.includes(l.site)){sites.push(l.site);save('nippo_sites',sites)}
@@ -467,18 +467,18 @@ function admin(){setTimeout(home);
   <button class="big" id="openInv">請求書を表示</button><button class="big sub" id="openProf">事業者情報</button>`:'<p>職人の記録がありません</p>'}</div>
   <div class="card"><b>現場の登録</b><small style="display:block;margin:4px 0 10px;color:#6b7783">元請を押すと、その現場が開きます。職人が「＋」で足した現場も、ここに出ます</small>
   <label>元請</label><select id="rc">${clientList().map(c=>`<option>${esc(c)}</option>`).join('')}<option value="__new">＋ 新しい元請を入力</option></select>
-  <input id="rcn" placeholder="元請名を入力" hidden style="margin-top:8px"><label>現場名</label><input id="rs" placeholder="現場名を入力">
+  <input id="rcn" placeholder="元請名を入力" hidden style="margin-top:8px"><label>現場名</label><input id="rs" placeholder="現場名を入力"><label>営業担当</label><select id="rsl"><option>川原</option><option>久原</option></select>
   <button class="big" id="radd">登録する</button>
-  ${[...new Set(siteList.map(x=>x[0]))].map(c=>`<details class="rc" data-c="${esc(c)}"${window.rOpen&&window.rOpen[c]?" open":""} style="margin-top:10px;border-top:1px solid #e3e6ea;padding-top:6px"><summary style="font-weight:800;font-size:18px;cursor:pointer;padding:8px 0;list-style:none;display:flex;justify-content:space-between"><span>${esc(c)} <small style="color:#6b7783;font-weight:600">${siteList.filter(x=>x[0]===c).length}件</small></span><span style="color:#1b6fb0">▼</span></summary>${siteList.map((x,i)=>x[0]===c?`<div class="item"><div>${esc(x[1])}</div><button type="button" class="x" data-rdel="${i}">削除</button></div>`:'').join('')}</details>`).join('')}</div>
+  ${[...new Set(siteList.map(x=>x[0]))].map(c=>`<details class="rc" data-c="${esc(c)}"${window.rOpen&&window.rOpen[c]?" open":""} style="margin-top:10px;border-top:1px solid #e3e6ea;padding-top:6px"><summary style="font-weight:800;font-size:18px;cursor:pointer;padding:8px 0;list-style:none;display:flex;justify-content:space-between"><span>${esc(c)} <small style="color:#6b7783;font-weight:600">${siteList.filter(x=>x[0]===c).length}件</small></span><span style="color:#1b6fb0">▼</span></summary>${siteList.map((x,i)=>x[0]===c?`<div class="item"><div>${esc(x[1])}</div><button type="button" class="x" data-rsw="${i}" style="color:#1b6fb0;font-weight:800">営業 ${esc(x[2]||'未定')}</button><button type="button" class="x" data-rdel="${i}">削除</button></div>`:'').join('')}</details>`).join('')}</div>
   ${table('現場別集計','site')}${table('担当者別集計','name')}${fold('稼働明細',list.map(l=>item(l,true)).join('')||'<p>記録がありません</p>')}`;
   $('#mon').onchange=e=>{month=e.target.value;admin()};
   $('#rc').onchange=()=>{$('#rcn').hidden=$('#rc').value!=='__new'};
   $('#radd').onclick=()=>{const c=($('#rc').value==='__new'?$('#rcn').value:$('#rc').value).trim(),n=$('#rs').value.trim();
     if(!c||!n){say('元請と現場名を入れてください');return}
     if(siteList.some(x=>x[0]===c&&x[1]===n)){say('すでに登録されています');return}
-    siteList.push([c,n]);save('nippo_sitelist',siteList);admin()};
-  window.rOpen=window.rOpen||{};document.querySelectorAll('details.rc').forEach(d=>d.ontoggle=()=>{window.rOpen[d.dataset.c]=d.open});document.querySelectorAll('[data-rdel]').forEach(b=>b.onclick=()=>{siteList.splice(+b.dataset.rdel,1);save('nippo_sitelist',siteList);admin()});
-  $('#csv').onclick=()=>saveFile(`現場日報_${month}.csv`,csvBlob([['日付','元請','現場名','職人','開始','終了',...TYPES.map(t=>t+'(円)'),'領収書の枚数'],...list.map(l=>[l.date,l.client||'',l.site,l.name,l.start,l.end,...TYPES.map(t=>paid(l,t)),l.receipts.length])]));
+    siteList.push([c,n,$('#rsl').value]);save('nippo_sitelist',siteList);admin()};
+  window.rOpen=window.rOpen||{};document.querySelectorAll('details.rc').forEach(d=>d.ontoggle=()=>{window.rOpen[d.dataset.c]=d.open});document.querySelectorAll('[data-rsw]').forEach(b=>b.onclick=()=>{const x=siteList[+b.dataset.rsw];x[2]=x[2]==='川原'?'久原':'川原';save('nippo_sitelist',siteList);admin()});document.querySelectorAll('[data-rdel]').forEach(b=>b.onclick=()=>{siteList.splice(+b.dataset.rdel,1);save('nippo_sitelist',siteList);admin()});
+  $('#csv').onclick=()=>saveFile(`現場日報_${month}.csv`,csvBlob([['日付','元請','現場名','営業担当','職人','開始','終了',...TYPES.map(t=>t+'(円)'),'領収書の枚数'],...list.map(l=>[l.date,l.client||'',l.site,l.sales||'',l.name,l.start,l.end,...TYPES.map(t=>paid(l,t)),l.receipts.length])]));
   $('#mpdf').onclick=()=>saveList(list);
   if(all.length){const sel=()=>picked=all[+($('#who2').value||0)];
     $('#who2').onchange=sel;
@@ -531,7 +531,7 @@ function askText(title,cb){
   list.append(h,inp,b);showWheel();inp.focus();
 }
 function chooseSite(cb){
-  const done=(c,n)=>{if(!siteList.some(x=>x[0]===c&&x[1]===n)){siteList.push([c,n]);save('nippo_siteadd',[c,n])}cb(c,n)};
+  const done=(c,n)=>openList('この現場の営業担当を選んでください',['川原','久原'],sl=>{if(!siteList.some(x=>x[0]===c&&x[1]===n)){siteList.push([c,n,sl]);save('nippo_siteadd',[c,n,sl])}cb(c,n)});
   const pickSite=c=>openList('現場名を選んでください(元請: '+c+')',siteList.filter(x=>x[0]===c).map(x=>x[1]),n=>cb(c,n),{label:'＋ 新しい現場を追加',run:()=>askText('現場名を入力してください(元請: '+c+')',n=>done(c,n))});
   openList('元請を選んでください',clientList(),pickSite,{label:'＋ 元請を追加',run:()=>askText('元請の名前を入力してください',c=>askText('現場名を入力してください(元請: '+c+')',n=>done(c,n)))});
 }
