@@ -150,6 +150,7 @@ header #out[hidden]{display:none}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const API="https://script.google.com/macros/s/AKfycbyNdRjq_Y0JnJYHplG8ndTwKSbM7TmxpqNXwLkXHGp-4VVb3ekVeWZO4-gSB2J08uM5/exec";
+const BUILD="1209-1753";
 // 本番の保存: Google(Code.gs)とのやりとり。build.js が画面に組み込む
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 let cloud={rates:{},sent:new Map(),sentRates:new Map()}, queue=Promise.resolve(), token=store.get('np_token'), isAdmin=false;
@@ -201,7 +202,14 @@ async function openData(){
   }
   if(isAdmin){month=today().slice(0,7);admin()}else{user=d.name;worker()}
 }
+// 古い画面が残っていたら、自動で新しい画面に入れ替える
+async function checkUpdate(){
+  try{const t=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'}).then(r=>r.text());
+    const m=t.match(/const BUILD="([^"]+)"/);
+    if(m&&m[1]!==BUILD)location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}catch{}
+}
 async function start(){
+  checkUpdate();
   if(!API){login();say('接続先がまだ設定されていません');return}
   if(!token){login();return}
   $('#app').innerHTML='<div class="card">読み込み中…</div>';
@@ -293,7 +301,7 @@ function login(){
   user=null;photo='';token=null;store.set('np_token',null);logs=[];cloud={rates:{},sent:new Map(),sentRates:new Map()};
   $('#toLogin').hidden=true;$('#who').innerHTML='';$('#menu').hidden=true;
   document.body.classList.add('login');
-  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p></div>
+  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p><p style="font-size:11px;opacity:.55;margin-top:6px">版 1209-1753</p></div>
   <form class="card" id="lg"><label>名前</label><input id="nm" required autocomplete="username" value="${esc(store.get('np_name')||'')}">
   <label>暗証番号</label><input id="pw" type="password" required autocomplete="current-password">
   <button class="big">ログイン</button></form>
