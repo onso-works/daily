@@ -150,7 +150,7 @@ header #out[hidden]{display:none}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const API="https://script.google.com/macros/s/AKfycbyNdRjq_Y0JnJYHplG8ndTwKSbM7TmxpqNXwLkXHGp-4VVb3ekVeWZO4-gSB2J08uM5/exec";
-const BUILD="1209-1753";
+const BUILD="1209-1909";
 // 本番の保存: Google(Code.gs)とのやりとり。build.js が画面に組み込む
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 let cloud={rates:{},sent:new Map(),sentRates:new Map()}, queue=Promise.resolve(), token=store.get('np_token'), isAdmin=false;
@@ -301,7 +301,7 @@ function login(){
   user=null;photo='';token=null;store.set('np_token',null);logs=[];cloud={rates:{},sent:new Map(),sentRates:new Map()};
   $('#toLogin').hidden=true;$('#who').innerHTML='';$('#menu').hidden=true;
   document.body.classList.add('login');
-  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p><p style="font-size:11px;opacity:.55;margin-top:6px">版 1209-1753</p></div>
+  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p><p style="font-size:11px;opacity:.55;margin-top:6px">版 1209-1909</p></div>
   <form class="card" id="lg"><label>名前</label><input id="nm" required autocomplete="username" value="${esc(store.get('np_name')||'')}">
   <label>暗証番号</label><input id="pw" type="password" required autocomplete="current-password">
   <button class="big">ログイン</button></form>
@@ -465,11 +465,11 @@ function admin(){setTimeout(home);
   $('#app').innerHTML=`<div class="card"><label>月</label><input type="month" id="mon" value="${month}"><div class="row"><button class="big" id="csv">Excel出力</button><button class="big" id="mpdf">PDF出力</button></div></div>
   <div class="card"><b>担当者</b>${all.length?`<label>名前</label><select id="who2">${all.map((n,i)=>`<option value="${i}"${n===picked?' selected':''}>${esc(n)}${names.includes(n)?'':'(この月の記録なし)'}</option>`).join('')}</select>
   <button class="big" id="openInv">請求書を表示</button><button class="big sub" id="openProf">事業者情報</button>`:'<p>職人の記録がありません</p>'}</div>
-  <div class="card"><b>現場の登録</b><small style="display:block;margin:4px 0 10px;color:#6b7783">ここに登録した現場だけが、職人の日報の選択肢に出ます</small>
+  <div class="card"><b>現場の登録</b><small style="display:block;margin:4px 0 10px;color:#6b7783">元請を押すと、その現場が開きます。職人が「＋」で足した現場も、ここに出ます</small>
   <label>元請</label><select id="rc">${clientList().map(c=>`<option>${esc(c)}</option>`).join('')}<option value="__new">＋ 新しい元請を入力</option></select>
   <input id="rcn" placeholder="元請名を入力" hidden style="margin-top:8px"><label>現場名</label><input id="rs" placeholder="現場名を入力">
   <button class="big" id="radd">登録する</button>
-  ${[...new Set(siteList.map(x=>x[0]))].map(c=>`<div style="margin-top:14px"><b>${esc(c)}</b>${siteList.map((x,i)=>x[0]===c?`<div class="item"><div>${esc(x[1])}</div><button type="button" class="x" data-rdel="${i}">削除</button></div>`:'').join('')}</div>`).join('')}</div>
+  ${[...new Set(siteList.map(x=>x[0]))].map(c=>`<details class="rc" data-c="${esc(c)}"${window.rOpen&&window.rOpen[c]?" open":""} style="margin-top:10px;border-top:1px solid #e3e6ea;padding-top:6px"><summary style="font-weight:800;font-size:18px;cursor:pointer;padding:8px 0;list-style:none;display:flex;justify-content:space-between"><span>${esc(c)} <small style="color:#6b7783;font-weight:600">${siteList.filter(x=>x[0]===c).length}件</small></span><span style="color:#1b6fb0">▼</span></summary>${siteList.map((x,i)=>x[0]===c?`<div class="item"><div>${esc(x[1])}</div><button type="button" class="x" data-rdel="${i}">削除</button></div>`:'').join('')}</details>`).join('')}</div>
   ${table('現場別集計','site')}${table('担当者別集計','name')}${fold('稼働明細',list.map(l=>item(l,true)).join('')||'<p>記録がありません</p>')}`;
   $('#mon').onchange=e=>{month=e.target.value;admin()};
   $('#rc').onchange=()=>{$('#rcn').hidden=$('#rc').value!=='__new'};
@@ -477,7 +477,7 @@ function admin(){setTimeout(home);
     if(!c||!n){say('元請と現場名を入れてください');return}
     if(siteList.some(x=>x[0]===c&&x[1]===n)){say('すでに登録されています');return}
     siteList.push([c,n]);save('nippo_sitelist',siteList);admin()};
-  document.querySelectorAll('[data-rdel]').forEach(b=>b.onclick=()=>{siteList.splice(+b.dataset.rdel,1);save('nippo_sitelist',siteList);admin()});
+  window.rOpen=window.rOpen||{};document.querySelectorAll('details.rc').forEach(d=>d.ontoggle=()=>{window.rOpen[d.dataset.c]=d.open});document.querySelectorAll('[data-rdel]').forEach(b=>b.onclick=()=>{siteList.splice(+b.dataset.rdel,1);save('nippo_sitelist',siteList);admin()});
   $('#csv').onclick=()=>saveFile(`現場日報_${month}.csv`,csvBlob([['日付','元請','現場名','職人','開始','終了',...TYPES.map(t=>t+'(円)'),'領収書の枚数'],...list.map(l=>[l.date,l.client||'',l.site,l.name,l.start,l.end,...TYPES.map(t=>paid(l,t)),l.receipts.length])]));
   $('#mpdf').onclick=()=>saveList(list);
   if(all.length){const sel=()=>picked=all[+($('#who2').value||0)];
