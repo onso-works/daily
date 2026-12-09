@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>現場日報</title>
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-title" content="現場日報">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d2b42">
+<meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Yu Gothic UI","Hiragino Sans",sans-serif;background:#f3f5f7;color:#16202a;font-size:17px}
+header{background:#12496b;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+header button{background:none;border:1px solid #fff8;color:#fff;border-radius:8px;padding:6px 10px}
+main{max-width:720px;margin:auto;padding:12px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
+label{display:block;font-size:14px;color:#566;margin:12px 0 4px}
+input,select{width:100%;font-size:18px;padding:12px;border:1px solid #ccd3da;border-radius:10px;background:#fff;min-width:0}
+input[type=date],input[type=time],input[type=month]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;min-height:50px;text-align:center}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.big{width:100%;padding:16px;font-size:19px;border:0;border-radius:12px;background:#1668a0;color:#fff;margin-top:16px}
+.sub{background:#e6ebf0;color:#16202a}
+.item{display:flex;gap:10px;align-items:center;border-top:1px solid #eee;padding:10px 0}
+.item div{flex:1}.item small{color:#677;display:block}
+.thumb{width:52px;height:52px;object-fit:cover;border-radius:8px}
+.x{border:0;background:none;color:#b33;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{border-bottom:1px solid #e3e7eb;padding:7px 4px;text-align:left}
+td.n,th.n{text-align:right}
+#viewer{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center}
+#viewer img{max-width:95%;max-height:95%}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 8px;font-size:14px;color:#566}.sec small{font-size:12px;color:#8a949e}
+.scans{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.scan{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 2px 12px;border:1px solid #dde3e9;border-radius:16px;background:#fff;color:#16202a;font:inherit;font-size:13.5px;font-weight:600;white-space:nowrap;box-shadow:0 1px 2px #0000000a;-webkit-tap-highlight-color:transparent}
+.scan:active{transform:scale(.96)}
+.scan i{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:var(--t);color:var(--c)}
+.scan svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.scan.done{border-color:var(--c);background:var(--t)}.scan.done i{background:#fff}
+.scan em{position:absolute;top:-7px;right:-5px;min-width:22px;height:22px;line-height:22px;border-radius:11px;background:var(--c);color:#fff;font-style:normal;font-size:12px;padding:0 6px}.scan em:empty{display:none}
+#pv{display:block;width:100%;max-height:240px;object-fit:contain;margin-top:8px}#pv[hidden]{display:none}
+.item .rc{display:flex;gap:8px;align-items:center;margin-top:6px}
+.item .rc small{flex:1}
+.amt{width:110px;font-size:15px;padding:6px}
+.fitbox{overflow:hidden}
+.sheet{width:794px;transform-origin:0 0;-webkit-text-size-adjust:none;text-size-adjust:none;background:#fff;color:#000;padding:11mm 12mm;font-size:13px;line-height:1.25}
+.sheet h1{text-align:center;font-size:24px;letter-spacing:.8em;margin:0 0 4mm;text-indent:.8em}
+.top{display:flex;justify-content:space-between;gap:8mm;margin-bottom:4mm}
+.top>div{flex:1;min-width:0}
+.to{font-size:19px;border-bottom:1.5px solid #000;padding-bottom:3px;margin:3mm 0;display:flex;justify-content:space-between}
+.from{position:relative;font-size:12px;line-height:1.7;padding-left:6mm}.from b{font-size:16px}
+.seal{position:absolute;right:0;top:0;width:16mm;height:16mm;border:1px dashed #aaa;border-radius:50%;color:#aaa;display:flex;align-items:center;justify-content:center}
+.amount{display:flex;border:2.5px solid #000}
+.amount span{padding:3mm 4mm;border-right:1.5px solid #000;font-weight:bold;white-space:nowrap}
+.amount b{flex:1;text-align:center;font-size:25px;align-self:center}
+.sheet table.inv{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;border:solid #000;border-width:3px 1px 1px 3px;font-size:12.5px}
+.sheet .inv th,.sheet .inv td{border:solid #000;border-width:0 2px 2px 0;padding:0 2mm;height:5.6mm;overflow-wrap:anywhere;text-align:left;vertical-align:middle}
+.sheet .inv th{text-align:center;background:#eef1f4;height:7mm}
+.sheet .inv .c{text-align:center}.sheet .inv .n{text-align:right;font-variant-numeric:tabular-nums}
+.sheet .inv tfoot td{height:6.8mm;font-size:13.5px}.sheet .inv tfoot tr:first-child td{border-top:2px solid #000}.sheet .inv tr>:last-child{border-right-width:2px}
+.sheet .inv tfoot tr:last-child td{font-weight:bold;font-size:16px}
+.sheet select.pi{-webkit-appearance:none;appearance:none;display:block;width:100%;border:0;padding:0;margin:0;border-radius:0;background:#fff8d6;text-align:right;font:inherit;line-height:1.25;height:1.25em}
+.foot{display:flex;justify-content:space-between;margin-top:3mm;gap:6mm}
+@media print{.sheet{transform:none!important}.fitbox{height:auto!important}.sheet select.pi{background:none}@page{size:A4;margin:0}header,.noprint{display:none!important}body{background:#fff}main{max-width:none;padding:0;margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{break-inside:avoid}}
+#msg{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#16202a;color:#fff;padding:12px 18px;border-radius:12px;display:none;z-index:9;width:max-content;max-width:90%}
+select.wheeled{display:none!important}
+.wbtn>span+span{font-size:11px;color:#8a949e;align-self:center}
+.wbtn{display:flex;justify-content:space-between;width:100%;font:inherit;font-size:18px;padding:12px;border:1px solid #ccd3da;border-radius:10px;background:#fff;color:#16202a;text-align:left}
+.sheet .wbtn.pi{display:block;border:0;border-radius:0;padding:0;font:inherit;line-height:1.25;background:#fff8d6;text-align:right}
+#wheel{position:fixed;inset:0;background:#0007;display:none;align-items:flex-start;padding:0 12px;z-index:8}
+#wheel>div{background:#fff;width:100%;max-width:720px;margin:0 auto;border-radius:16px;padding:6px 12px 12px}
+.wbar{display:flex;justify-content:space-between}.wbar button{font:inherit;font-size:18px;border:0;background:none;color:#1668a0;padding:10px}
+.wwrap{position:relative}.wwrap:before{content:"";position:absolute;left:0;right:0;top:48px;height:48px;background:#1668a022;border-radius:10px;pointer-events:none}
+#wlist{height:70vh;overflow-y:auto;overscroll-behavior:contain}
+.wwrap::before,.wwrap::after,#wok{display:none!important}
+#wlist div.on{background:#e1ecf3;border-radius:10px;font-weight:bold}
+#wlist div{height:40px;line-height:40px;text-align:center;font-size:16px;border-bottom:1px solid #eceff2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+details.fold>summary{font-weight:bold;font-size:18px;cursor:pointer;padding:4px 0}
+details.fold[open]>summary{margin-bottom:8px}
+header #menu{font-size:22px;line-height:1;border:0;padding:4px 10px 4px 0}
+header #menu[hidden],#drawer[hidden]{display:none}
+header b{flex:1}
+#drawer{position:fixed;inset:0;background:#0007;z-index:7}
+#drawer>div{background:#fff;width:min(80%,300px);height:100%;padding:16px}
+/* 全画面の見た目をそろえる(色・角丸・文字の大きさ) */
+body{background:#f2f5f9;color:#14202e;font-size:16px}
+header{background:linear-gradient(135deg,#0d2b42,#17507a);padding:12px 14px;gap:8px;position:sticky;top:0;z-index:6}
+header b{font-size:15px;letter-spacing:.02em}header b small{opacity:.55;font-weight:normal}
+#who{font-size:14px;white-space:nowrap}header #out{margin-left:6px;border:0;background:#ffffff22;border-radius:999px;padding:6px 14px;font-size:13px}
+main{padding:14px 14px 4px}
+.card{border-radius:20px;padding:18px;box-shadow:0 1px 2px #10294010,0 8px 24px #1029400a}
+.card>b{font-size:17px}
+label{font-size:13px;font-weight:600;color:#5b6b7c;margin:14px 0 6px}
+.card>label:first-child,form>label:first-child{margin-top:0}
+input,select,.wbtn{border:1px solid #dbe2ea;border-radius:14px;background:#f8fafc;font-size:17px}
+input:focus{outline:0;border-color:#1d6fb8;background:#fff;box-shadow:0 0 0 3px #1d6fb822}
+.big{font-size:17px;font-weight:600;padding:15px;border-radius:14px;background:#1b6aa8;box-shadow:0 4px 12px #1b6aa833;letter-spacing:.04em}
+.big:active{transform:scale(.98)}
+.big.sub{background:#fff;color:#1b4f7a;border:1px solid #d3dee9;box-shadow:none}
+details.fold>summary,details>summary{padding:6px 0;color:#14202e}
+details.fold>summary{font-size:16px}
+#drawer>div{border-radius:0 20px 20px 0}
+.sheet input,.sheet select{background:#fff8d6}
+/* ログイン画面 */
+body.login{background:linear-gradient(170deg,#08182a 0%,#0f3552 55%,#14587a 100%) fixed;min-height:100vh}
+body.login header{display:none}
+body.login main{max-width:420px;padding:0 22px 28px}
+.hero{text-align:center;color:#fff;padding:56px 0 28px}
+.hero svg{width:74px;height:92px;filter:drop-shadow(0 0 18px #4fd8c688)}
+.hero h1{font-size:30px;letter-spacing:.22em;text-indent:.22em;margin:18px 0 6px}
+.hero p{margin:0;font-size:13px;letter-spacing:.16em;color:#a9c8dc}
+body.login .card{background:#fff;border-radius:24px;padding:22px 20px;box-shadow:0 18px 40px #0006}
+.link{display:block;margin:22px auto 0;background:#ffffff14;border:1px solid #ffffff33;color:#fff;font:inherit;font-size:14px;border-radius:999px;padding:11px 24px}
+.note{color:#8fb0c6;font-size:11.5px;text-align:center;line-height:1.7;margin:18px 0 0}
+/* 屋外・年配の人でも読めるように(Geminiの案を反映): 濃い文字、大きい字、押しやすい高さ */
+body{background:#f6f7f9;color:#18181b;font-size:17px}
+#app label{font-size:16px;color:#374151;margin-top:18px}
+#app input,#app .wbtn{min-height:56px;color:#18181b;background:#fff;border:1.5px solid #c3ccd6;font-variant-numeric:tabular-nums}
+#app form input,#app form .wbtn{font-size:20px;font-weight:600}
+#app input::placeholder{color:#7b8794;font-weight:400}
+#app .sheet .wbtn.pi{min-height:0;border:0;font-size:inherit;background:#fff8d6}
+#app .amt{min-height:44px;font-size:17px}
+.big,#app .big{min-height:56px;font-size:18px}
+.big.sub{border:1.5px solid #9fb3c7;color:#123f63}
+.row{gap:12px}.card{margin-bottom:16px}
+.sec{font-size:16px;font-weight:600;color:#374151;margin-top:22px}.sec small{font-size:14px;font-weight:400;color:#5b6675}
+.scans{gap:12px}.scan{font-size:15px;border:1.5px solid #c3ccd6}
+.item small{color:#4b5563;font-size:14px}.x{font-size:15px;padding:10px}
+.note{font-size:13px;color:#c3d8e8}
+#app .card>label:first-child,#app form>label:first-child{margin-top:0}
+#app .wbtn{align-items:center}
+/* 補助の操作は軽く: ログアウトは文字だけ、事業者情報は「›」の行 */
+#toLogin .big{background:none;border:0;box-shadow:none;color:#5b6675;font-size:16px;margin-top:4px}
+#app #me{display:flex;justify-content:space-between;align-items:center;border:0;padding:0 4px;min-height:32px;letter-spacing:0;color:#18181b}
+#app #me::after{content:"›";font-size:24px;color:#9aa6b2}
+header #menu{display:none!important}
+header #out[hidden]{display:none}
+</style>
+</head>
+<body>
+<header><button id="menu" hidden aria-label="メニュー">☰</button><b><svg viewBox="0 0 60 80" aria-hidden="true" style="width:16px;height:21px;vertical-align:-5px;margin-right:7px"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#4a9ee8" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg>オンソー現場日報</b><span id="who"></span></header>
+<main id="app"></main>
+<div id="toLogin" class="noprint" style="max-width:600px;margin:0 auto;padding:0 12px 32px" hidden><button type="button" class="big sub">ログアウト</button></div>
+<div id="msg" role="status"></div>
+<div id="drawer" hidden><div><b>メニュー</b><button class="big sub" id="mNew">担当者を追加</button><button class="big sub" id="mPw">パスワード変更</button></div></div>
+<div id="wheel"><div><div class="wbar"><button id="wno">やめる</button><button id="wok"><b>決定</b></button></div><div class="wwrap"><div id="wlist"></div></div></div></div>
+<div id="viewer" onclick="this.style.display='none'"><img id="big" alt="領収書"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const API="https://script.google.com/macros/s/AKfycbyNdRjq_Y0JnJYHplG8ndTwKSbM7TmxpqNXwLkXHGp-4VVb3ekVeWZO4-gSB2J08uM5/exec";
+// 本番の保存: Google(Code.gs)とのやりとり。build.js が画面に組み込む
+const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+let cloud={rates:{},sent:new Map(),sentRates:new Map()}, queue=Promise.resolve(), token=store.get('np_token'), isAdmin=false;
+const load=(k,d)=>k==='nippo_rates'?structuredClone(cloud.rates):k==='nippo_logs'?d:store.get(k)??d;
+const save=(k,v)=>{if(k==='nippo_rates')cloud.rates=structuredClone(v);else if(k!=='nippo_logs'){store.set(k,v);return true}push();return true};
+async function api(q){
+  const r=await fetch(API,{method:'POST',body:JSON.stringify({...q,token})});
+  const j=await r.json();
+  if(!j.ok)throw Object.assign(new Error(j.error),{code:j.error});
+  return j;
+}
+// 写真そのものは比べない(送ったあとは番号 pid で区別する)
+const shape=l=>JSON.stringify({...l,receipts:l.receipts.map(r=>({type:r.type,amount:r.amount||0,pid:r.pid||''}))});
+function changes(){
+  const list=logs.filter(l=>cloud.sent.get(l.id)!==shape(l));
+  const removed=[...cloud.sent.keys()].filter(id=>!logs.some(l=>l.id===id));
+  const rates={};
+  for(const [n,r] of Object.entries(cloud.rates))if(cloud.sentRates.get(n)!==JSON.stringify(r))rates[n]=r;
+  return {logs:list,removed,rates};
+}
+const empty=c=>!c.logs.length&&!c.removed.length&&!Object.keys(c.rates).length;
+// 送れていない分は端末に残し、次に開いたときに送る
+function keep(){if(!token)return;const c=changes();if(!store.set('np_outbox',empty(c)?null:{user:store.get('np_name'),...c}))say('端末の空きが足りません。電波のよい所で開いたままにしてください')}
+function push(){keep();queue=queue.then(sync).catch(e=>{
+  if(e.code==='login'){token=null;store.set('np_token',null);login();say('もう一度ログインしてください')}
+  else say('まだ送れていません。電波のよい所でアプリを開き直すと送ります')})}
+async function sync(){
+  const c=changes();if(empty(c))return;
+  const originals=c.logs.map(l=>l.receipts.slice()), body=structuredClone(c);
+  const res=await api({action:'save',...body});
+  // 送った内容そのものを「送信済み」にする(送信中の直しは次の回で送る)
+  body.logs.forEach((l,n)=>{l.receipts.forEach((r,i)=>{const pid=res.pids[l.id+':'+i];if(pid)r.pid=originals[n][i].pid=pid});cloud.sent.set(l.id,shape(l))});
+  c.removed.forEach(id=>cloud.sent.delete(id));
+  for(const [n,r] of Object.entries(body.rates))cloud.sentRates.set(n,JSON.stringify(r));
+  keep();
+}
+async function openData(){
+  const d=await api({action:'load'});
+  isAdmin=d.admin;store.set('np_name',d.name);
+  logs=d.logs;cloud.rates=d.rates;
+  cloud.sent=new Map(logs.map(l=>[l.id,shape(l)]));
+  cloud.sentRates=new Map(Object.entries(d.rates).map(([n,r])=>[n,JSON.stringify(r)]));
+  const box=store.get('np_outbox');
+  if(box&&box.user===d.name){
+    box.logs.forEach(l=>{const i=logs.findIndex(x=>x.id===l.id);if(i<0)logs.push(l);else logs[i]=l});
+    logs=logs.filter(l=>!box.removed.includes(l.id));
+    Object.assign(cloud.rates,box.rates);
+    push();
+  }
+  if(isAdmin){month=today().slice(0,7);admin()}else{user=d.name;worker()}
+}
+async function start(){
+  if(!API){login();say('接続先がまだ設定されていません');return}
+  if(!token){login();return}
+  $('#app').innerHTML='<div class="card">読み込み中…</div>';
+  try{await openData()}catch(e){
+    if(e.code==='login'){token=null;store.set('np_token',null);login();return}
+    $('#app').innerHTML='<div class="card">つながりません。電波のよい所でもう一度お試しください。<button class="big" id="retry">再読み込み</button></div>';
+    $('#retry').onclick=start;
+  }
+}
+addEventListener('online',()=>{if(token)push()});
+// 開きっぱなしで古い表示にならないように、5分以上たって戻ったら読み直す
+let away=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(token&&away&&Date.now()-away>3e5)location.reload()});
+
+let logs=load('nippo_logs',[]), sites=load('nippo_sites',[]);
+let user=null, photo='', month='';
+// 公開ページではalert・印刷・直接の保存が使えないので、自前の表示と保存を使う
+let msgTimer;const say=t=>{const e=$('#msg');e.textContent=t;e.style.display='block';clearTimeout(msgTimer);msgTimer=setTimeout(()=>e.style.display='none',3000)};
+let dl=null;if(window.claude&&claude.use)claude.use('downloads').then(d=>dl=d);
+async function saveFile(filename,data){
+  const file=new File([data],filename,{type:data.type});
+  if(/iPhone|iPad/.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]})}catch{}return}
+  if(dl){try{await dl.save({filename,data})}catch(e){if(e.code!=='declined')say('保存できませんでした')}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();
+}
+// Excelで開ける表。先頭が = + - @ の文字は式にならないようにする
+const csvBlob=rows=>new Blob(['\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n')],{type:'text/csv'});
+async function libs(){
+  if(!window.html2canvas)await lib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+  if(!window.jspdf)await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+}
+// 月の一覧のPDF。1ページ34行で分ける
+function listPages(list){
+  const all=[['日付','職人','現場名','時間','立替'],...list.map(l=>[l.date.slice(5).replace('-','/'),l.name,l.site,l.start+'〜'+l.end,paid(l)?yen(paid(l)):''])];
+  const total=list.reduce((a,l)=>a+paid(l),0), pages=[];
+  for(let i=1;i<all.length;i+=34)pages.push(`<div class="sheet"><h1 style="letter-spacing:0;text-indent:0">${month.replace('-','年')}月 現場日報</h1>
+    <table class="inv"><colgroup><col style="width:10%"><col style="width:20%"><col style="width:39%"><col style="width:17%"><col style="width:14%"></colgroup>
+    ${[all[0],...all.slice(i,i+34)].map((r,k)=>'<tr>'+r.map(v=>k?'<td>'+esc(v)+'</td>':'<th>'+v+'</th>').join('')+'</tr>').join('')}</table>
+    <p style="text-align:right">全${list.length}件　立替合計 ${yen(total)}</p></div>`);
+  return pages;
+}
+async function saveList(list){
+  if(!list.length){say('この月の記録がありません');return}
+  const box=document.createElement('div');box.style.cssText='position:absolute;left:-9999px;top:0';
+  try{
+    say('PDFを作っています…');await libs();
+    box.innerHTML=listPages(list).join('');document.body.append(box);
+    const pdf=new jspdf.jsPDF({unit:'mm',format:'a4'});let n=0;
+    for(const p of box.children){const c=await html2canvas(p,{scale:2,backgroundColor:'#fff',windowWidth:1000});
+      if(n++)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,210,210*c.height/c.width)}
+    await saveFile(`現場日報_${month}.pdf`,pdf.output('blob'));
+  }catch{say('PDFを作れませんでした')}finally{box.remove()}
+}
+const lib=src=>new Promise((ok,ng)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=ng;document.head.append(t)});
+async function savePdf(filename){
+  try{
+    say('PDFを作っています…');
+    if(!window.html2canvas)await lib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    if(!window.jspdf)await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    const c=await html2canvas($('.sheet'),{scale:2,backgroundColor:'#fff',windowWidth:1000,onclone:d=>{
+      const sh=d.querySelector('.sheet');sh.style.transform='none';sh.style.marginLeft=0;sh.parentElement.style.overflow='visible';
+      d.querySelectorAll('.wbtn.pi').forEach(b=>b.remove());
+      d.querySelectorAll('select.pi').forEach(i=>{i.classList.remove('wheeled');const v=d.createElement('div');v.textContent=i.options[i.selectedIndex].text.replace('¥','');i.replaceWith(v)})}});
+    const pdf=new jspdf.jsPDF({unit:'mm',format:'a4'}), k=Math.min(210/c.width,297/c.height);
+    pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',(210-c.width*k)/2,0,c.width*k,c.height*k);
+    await saveFile(filename,pdf.output('blob'));
+  }catch{say('PDFを作れませんでした')}
+}
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+// 領収書: 1件の記録に何枚でも付く。前の版の記録(パーキング1枚)も読めるようにする
+const TYPES=['パーキング','高速代','ガソリン代'];
+logs.forEach(l=>{if(!l.receipts){l.receipts=l.photo||l.parking?[{type:'パーキング',photo:l.photo||'',amount:l.parking||0}]:[];delete l.photo;delete l.parking}});
+const paid=(l,t)=>l.receipts.filter(r=>!t||r.type===t).reduce((a,r)=>a+(r.amount||0),0);
+const yen=n=>'¥'+n.toLocaleString();
+
+// 職人の名前。最後に記録を送った・会社情報を登録した順に、新しい人が上
+function workers(){
+  const at={};
+  for(const [n,r] of Object.entries(load('nippo_rates',{})))at[n]=r.at||0;
+  for(const l of logs)at[l.name]=Math.max(at[l.name]||0,l.id);
+  return Object.keys(at).sort((a,b)=>at[b]-at[a]);
+}
+// これを呼ぶ = ログアウト
+function login(){
+  user=null;photo='';token=null;store.set('np_token',null);logs=[];cloud={rates:{},sent:new Map(),sentRates:new Map()};
+  $('#toLogin').hidden=true;$('#who').innerHTML='';$('#menu').hidden=true;
+  document.body.classList.add('login');
+  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p></div>
+  <form class="card" id="lg"><label>名前</label><input id="nm" required autocomplete="username" value="${esc(store.get('np_name')||'')}">
+  <label>暗証番号</label><input id="pw" type="password" required autocomplete="current-password">
+  <button class="big">ログイン</button></form>`;
+  $('#lg').onsubmit=async e=>{e.preventDefault();const b=$('#lg button');b.disabled=true;b.textContent='確認中…';
+    try{const j=await api({action:'login',name:$('#nm').value.trim(),pass:$('#pw').value});
+      token=j.token;store.set('np_token',token);store.set('np_name',j.name);await openData()}
+    catch(err){b.disabled=false;b.textContent='ログイン';
+      say(err.code==='wrong'?'名前か暗証番号が違います':err.code==='locked'?'まちがいが続いたため、15分後にお試しください':'つながりません')}};
+}
+const home=()=>{const o=$('#out');o.hidden=true;o.onclick=null};
+$('#toLogin').onclick=()=>login();
+const head=t=>{document.body.classList.remove('login');$('#toLogin').hidden=false;$('#menu').hidden=true;$('#who').innerHTML=esc(t)+' <button id="out">戻る</button>';$('#out').onclick=login};
+
+function item(l,admin){
+  return `<div class="item"><div><b>${esc(l.site)}</b><small>${l.date.slice(5).replace('-','/')} ${admin?esc(l.name)+' ':''}${l.start}〜${l.end}</small>
+  ${l.receipts.map((r,i)=>`<span class="rc">${r.photo?`<img class="thumb" src="${r.photo}" data-id="${l.id}" alt="領収書">`:''}<small>${r.type}${!admin&&r.amount?' '+yen(r.amount):''}</small>${admin?`<input class="amt" type="number" inputmode="numeric" data-amt="${l.id}" data-i="${i}" value="${r.amount||''}" placeholder="金額 円">`:''}</span>`).join('')}</div>
+  <button class="x" data-del="${l.id}">削除</button></div>`;
+}
+function bind(redraw){
+  document.querySelectorAll('.thumb[data-id]').forEach(i=>i.onclick=()=>{$('#big').src=i.src;$('#viewer').style.display='flex'});
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    if(b.textContent!=='本当に削除'){b.textContent='本当に削除';return}
+    logs=logs.filter(l=>l.id!=b.dataset.del);save('nippo_logs',logs);redraw()});
+}
+
+// 単価はスクロールで選ぶ(1,000円単位)。前に入れた半端な金額は残す
+const priceOptions=cur=>{const a=[];for(let v=5000;v<=60000;v+=1000)a.push(v);if(cur&&!a.includes(cur))a.push(cur);
+  return a.sort((x,y)=>x-y).map(v=>'<option value="'+v+'"'+(v===cur?' selected':'')+'>¥'+v.toLocaleString()+'</option>').join('')};
+// 請求書(職人→オンソー)。1件の記録=1行。単価は現場ごと(入れていない現場は基本の単価)
+function invoice(name,ym,back){
+  head(name);$('#out').onclick=back;
+  const rates=load('nippo_rates',{}), r={addr:'',tel:'',reg:'',bank:'',tax:'10',...rates[name]};
+  r.base=+r.base||23000;
+  const boss=back===admin; // 単価を変えられるのはオンソー(管理画面から開いたとき)だけ
+  r.sites={...r.sites};
+  const list=logs.filter(l=>l.name===name&&l.date.startsWith(ym)).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  const price=l=>+(l.price||r.sites[l.site]||r.base);
+  const sub=list.reduce((a,l)=>a+price(l),0), tax=r.tax==='10'?Math.floor(sub*0.1):0;
+  const extra=TYPES.map(t=>[t,list.reduce((a,l)=>a+paid(l,t),0)]).filter(x=>x[1]), total=sub+tax+extra.reduce((a,x)=>a+x[1],0);
+  const num=n=>n.toLocaleString();
+  const [y,m]=ym.split('-').map(Number), last=new Date(y,m,0).getDate();
+  let rows='';
+  for(let d=1;d<=31;d++){
+    const day=d<=last?list.filter(l=>+l.date.slice(8)===d):[];
+    const col=fn=>day.map(l=>'<div>'+fn(l)+'</div>').join('');
+    rows+=`<tr><td class="c">${d<=last?d:''}</td><td>${col(l=>esc(l.site))}</td><td class="c">${col(()=>1)}</td><td class="n">${col(l=>boss?'<select class="pi" aria-label="単価" data-id="'+l.id+'">'+priceOptions(price(l))+'</select>':num(price(l)))}</td><td class="n">${col(l=>num(price(l)))}</td></tr>`;
+  }
+  const foot=(t,v)=>`<tr><td colspan="4" class="n">${t}</td><td class="n">${v}</td></tr>`;
+  const field=(k,t,v,type)=>`<label>${t}</label><input data-k="${esc(k)}" type="${type||'text'}" value="${esc(v||'')}">`;
+  const siteNames=[...new Set(list.map(l=>l.site))];
+  $('#app').innerHTML=`<div class="card noprint">
+  ${list.length?'':'<p style="color:#b33;font-weight:bold;margin:0">'+m+'月の記録がまだありません。右上の「戻る」を押して、現場名を送信すると、表と金額が入ります。</p>'}
+  ${boss?`<label>基本の単価(1件)${r.tax==='10'?'・税抜':''}</label><select data-k="base">${priceOptions(r.base)}</select>`:''}
+  <details id="d1" ${boss?'':'hidden'}><summary>現場別の単価</summary>${siteNames.map((n,i)=>`<label>${esc(n)}</label><select data-site="${i}"><option value="">基本の単価</option>${priceOptions(+r.sites[n]||0)}</select>`).join('')}</details>
+  <details id="d2"><summary>消費税</summary>
+  <label>消費税</label><select data-k="tax"><option value="10">10%を足す</option><option value="0">足さない</option></select></details>
+  <button class="big sub" id="prof">事業者情報</button>
+  <div class="row"><button class="big" id="xl">Excel出力</button><button class="big" id="pr">PDF出力</button></div></div>
+  <div class="fitbox"><div class="sheet"><h1>請求書</h1>
+  <div class="top"><div><div class="to"><span>オンソー有限会社</span><span>御中</span></div>
+  <p>${y}年${m}月分 下記の通り御請求申し上げます。</p>
+  <div class="amount"><span>御請求金額${r.tax==='10'?'(税込)':''}</span><b>${yen(total)}-</b></div></div>
+  <div class="from"><div class="seal">印</div><b>${esc(r.company||name)}</b>${[r.addr,r.tel&&'TEL '+r.tel,r.reg&&'登録番号 '+r.reg].filter(Boolean).map(v=>'<br>'+esc(v)).join('')}</div></div>
+  <table class="inv"><colgroup><col style="width:9%"><col style="width:49%"><col style="width:8%"><col style="width:16%"><col style="width:18%"></colgroup>
+  <thead><tr><th>日</th><th>現場名</th><th>数量</th><th>単価${r.tax==='10'?'(税抜)':''}</th><th>金額${r.tax==='10'?'(税抜)':''}</th></tr></thead><tbody>${rows}</tbody>
+  <tfoot>${r.tax==='10'?foot('税抜金額合計 10%対象',num(sub))+foot('消費税等 10%',num(tax)):foot('小計',num(sub))}${extra.map(([t,v])=>foot(t+'(立替・税込)',num(v))).join('')}${foot(r.tax==='10'?'合計(税込)':'合計',yen(total))}</tfoot></table>
+  <div class="foot"><span>${r.bank?'お振込先: '+esc(r.bank):''}</span><span>${y}年${m}月${last}日</span></div></div></div>`;
+  fit();
+  $('[data-k=tax]').value=r.tax;
+  document.querySelectorAll('[data-site]').forEach(i=>i.value=r.sites[siteNames[i.dataset.site]]||'');
+  const again=()=>{rates[name]=r;save('nippo_rates',rates);const o=[$('#d1').open,$('#d2').open];invoice(name,ym,back);$('#d1').open=o[0];$('#d2').open=o[1]};
+  document.querySelectorAll('[data-k]').forEach(i=>i.onchange=()=>{r[i.dataset.k]=i.value;again()});
+  document.querySelectorAll('[data-site]').forEach(i=>i.onchange=()=>{const n=siteNames[i.dataset.site];r.sites[n]=i.value;list.filter(l=>l.site===n).forEach(l=>delete l.price);save('nippo_logs',logs);again()});
+  // 同じ現場でも日によって金額が違うときは、表の単価を直接直す
+  document.querySelectorAll('.pi').forEach(i=>i.onchange=()=>{const l=logs.find(x=>x.id==i.dataset.id);l.price=+i.value.replace(/[^0-9]/g,'')||0;save('nippo_logs',logs);again()});
+  $('#prof').onclick=()=>profile(name,()=>invoice(name,ym,back));
+  $('#xl').onclick=()=>saveFile(`請求書_${name}_${ym}.csv`,csvBlob([['請求書',ym],['宛先','オンソー有限会社 御中'],['請求元',r.company||name],['住所',r.addr],['登録番号',r.reg],[],
+    ['日付','現場名','数量','単価','金額'],...list.map(l=>[l.date,l.site,1,price(l),price(l)]),[],['','','','小計',sub],['','','','消費税',tax],...extra.map(([t,v])=>['','','',t+'(立替・税込)',v]),['','','','合計',total]]));
+  $('#pr').onclick=()=>{if(list.some(l=>!price(l))){say('単価を入れてください');return}savePdf(`請求書_${name}_${ym}.pdf`)};
+}
+
+// A4の形のまま、画面の幅に合わせて縮める
+function fit(){const e=$('.sheet');if(!e||!e.parentElement)return;const w=e.parentElement.clientWidth,k=Math.min(1,w/794);
+  e.style.transform='scale('+k+')';e.style.marginLeft=Math.max(0,(w-794*k)/2)+'px';e.parentElement.style.height=e.offsetHeight*k+'px'}
+addEventListener('resize',fit);
+
+// 職人ごとの会社情報(請求書の右上に出る)
+function profile(name,back){
+  head(name);$('#out').onclick=back;
+  const rates=load('nippo_rates',{}), r=rates[name]||{};
+  const items=[['company','会社名・屋号','text','例: ○○内装'],['addr','住所','text',''],['tel','電話','tel',''],['reg','インボイス登録番号','text','T＋13桁'],['bank','振込先(任意)','text','銀行・支店・口座番号・名義']];
+  $('#app').innerHTML=`<form class="card" id="pf"><b>${esc(name)} さんの事業者情報</b>${items.map(([k,t,type,ph])=>`<label>${t}</label><input id="p_${k}" type="${type}" value="${esc(r[k]||'')}" placeholder="${ph}">`).join('')}
+  <button class="big">保存</button></form>`;
+  $('#pf').onsubmit=e=>{e.preventDefault();
+    items.forEach(([k])=>r[k]=$('#p_'+k).value.trim());
+    // 全角で入れても半角にそろえる
+    r.reg=r.reg.normalize('NFKC').toUpperCase().replace(/[\s-]/g,'');
+    if(r.reg&&!/^T\d{13}$/.test(r.reg)){say('登録番号は T と13桁の数字です');return}
+    r.at=Date.now();rates[name]=r;if(save('nippo_rates',rates)){back();say('登録しました')}};
+}
+
+// 領収書ボタンの色と絵(パーキング・高速代・ガソリン代)
+const SCAN=[['#1d5fa8','#e8f1fb','<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M10 16V8h3a2.5 2.5 0 0 1 0 5h-3"/>'],
+  ['#1e7a52','#e6f4ee','<path d="M8 4 4 20M16 4l4 16M12 5v2M12 11v2M12 17v2"/>'],
+  ['#a85d10','#fcf0e2','<path d="M5 20V6a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v14M4 20h11M7.5 8h4M14 11h2a1.5 1.5 0 0 1 1.500 1.5V16a1.5 1.5 0 0 0 3 0V9l-3-3"/>']];
+function worker(){
+  head(user);home();photo='';
+  const mine=logs.filter(l=>l.name===user).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
+  const from=new Date(Date.now()-30*864e5).toISOString().slice(0,10);
+  let recent=[...new Set(logs.filter(l=>l.date>=from).sort((a,b)=>b.date.localeCompare(a.date)).map(l=>l.site))];
+  if(!recent.length)recent=sites;
+  $('#app').innerHTML=`<form class="card" id="f">
+  <label>日付</label><input type="date" id="date" value="${today()}" required>
+  <label>現場名</label><select id="sel"><option value="">選択してください</option>${recent.map(s=>`<option>${esc(s)}</option>`).join('')}<option value="__new">＋ 新しい現場を入力</option></select>
+  <input id="site" placeholder="現場名を入力" hidden style="margin-top:8px">
+  <div class="row"><div><label>開始</label><input type="time" id="start" value="08:00" required></div>
+  <div><label>終了</label><input type="time" id="end" value="17:00" required></div></div>
+  <div class="sec"><span>経費・領収書</span><small>タップして撮影</small></div><div class="scans">${TYPES.map((t,i)=>`<button type="button" class="scan" data-scan="${i}" style="--c:${SCAN[i][0]};--t:${SCAN[i][1]}" aria-label="${t}の領収書を撮る"><i><svg viewBox="0 0 24 24">${SCAN[i][2]}</svg></i>${t}<em></em></button>`).join('')}</div>
+  <input type="file" accept="image/*" id="pic" hidden><div id="shots"></div>
+  <button class="big">日報を提出</button></form>
+  <div class="card"><button type="button" class="big sub" id="me" style="margin-top:0">事業者情報</button></div>
+  <div class="card"><label>対象月</label><input type="month" id="im" value="${today().slice(0,7)}"><button class="big sub" id="inv">請求書を作成</button></div>
+  <div class="card"><b>稼働履歴</b>${mine.map(l=>item(l)).join('')||'<p>データはありません</p>'}</div>`;
+  $('#sel').onchange=e=>{const n=e.target.value==='__new';$('#site').hidden=!n;$('#site').required=n;if(n)$('#site').focus()};
+  let shots=[],type='';
+  const drawShots=()=>{document.querySelectorAll('[data-scan]').forEach(b=>{const n=shots.filter(r=>r.type===TYPES[b.dataset.scan]).length;b.classList.toggle('done',n>0);b.querySelector('em').textContent=n?n+'枚':''});$('#shots').innerHTML=shots.map((r,i)=>`<div class="item"><img class="thumb" src="${r.photo}" alt="領収書"><div>${r.type}</div><button type="button" class="x" data-off="${i}">取り消す</button></div>`).join('');
+    document.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{shots.splice(b.dataset.off,1);drawShots()})};
+  document.querySelectorAll('[data-scan]').forEach(b=>b.onclick=()=>{type=TYPES[b.dataset.scan];$('#pic').value='';$('#pic').click()});
+  $('#pic').onchange=e=>{const file=e.target.files[0];if(!file)return;const kind=type,img=new Image();
+    img.onload=()=>{const r=Math.min(1,1000/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      c.width=img.width*r;c.height=img.height*r;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      shots.push({type:kind,photo:c.toDataURL('image/jpeg',.6),amount:0});drawShots();URL.revokeObjectURL(img.src)};
+    img.src=URL.createObjectURL(file)};
+  $('#f').onsubmit=e=>{e.preventDefault();
+    const l={id:Date.now(),name:user,date:$('#date').value,site:$('#sel').value==='__new'?$('#site').value.trim():$('#sel').value,start:$('#start').value,end:$('#end').value,receipts:shots};
+    if(!l.site){say('現場名を選択してください');return}
+    logs.push(l);if(!save('nippo_logs',logs)){logs.pop();return}
+    if(!sites.includes(l.site)){sites.push(l.site);save('nippo_sites',sites)}
+    worker();say('提出しました')};
+  $('#me').onclick=()=>profile(user,worker);
+  $('#inv').onclick=()=>invoice(user,$('#im').value||today().slice(0,7),worker);
+  bind(worker);
+}
+
+const opened=new Set();
+const fold=(t,body)=>`<details class="card fold" data-fold="${t}"${opened.has(t)?' open':''}><summary>${t}</summary>${body}</details>`;
+let picked=''; // 管理画面で選んでいる職人(戻っても覚えておく)
+function admin(){setTimeout(home);
+  head('管理');
+  const list=logs.filter(l=>l.date.startsWith(month)).sort((a,b)=>a.date.localeCompare(b.date));
+  const sum=key=>Object.entries(list.reduce((o,l)=>{const s=o[l[key]]??={n:0,p:0};s.n++;s.p+=paid(l);return o},{}));
+  const table=(t,key)=>fold(t,`<table><tr><th>${key==='site'?'現場名':'担当者'}</th><th class="n">件</th><th class="n">立替</th></tr>${
+    sum(key).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${v.n}</td><td class="n">${yen(v.p)}</td></tr>`).join('')}</table>`);
+  const names=[...new Set(list.map(l=>l.name))];
+  const all=workers();
+  $('#app').innerHTML=`<div class="card"><label>月</label><input type="month" id="mon" value="${month}"><div class="row"><button class="big" id="csv">Excel出力</button><button class="big" id="mpdf">PDF出力</button></div></div>
+  <div class="card"><b>担当者</b>${all.length?`<label>名前</label><select id="who2">${all.map((n,i)=>`<option value="${i}"${n===picked?' selected':''}>${esc(n)}${names.includes(n)?'':'(この月の記録なし)'}</option>`).join('')}</select>
+  <button class="big" id="openInv">請求書を表示</button><button class="big sub" id="openProf">事業者情報</button>`:'<p>職人の記録がありません</p>'}</div>
+  ${table('現場別集計','site')}${table('担当者別集計','name')}${fold('稼働明細',list.map(l=>item(l,true)).join('')||'<p>記録がありません</p>')}`;
+  $('#mon').onchange=e=>{month=e.target.value;admin()};
+  $('#csv').onclick=()=>saveFile(`現場日報_${month}.csv`,csvBlob([['日付','現場名','職人','開始','終了',...TYPES.map(t=>t+'(円)'),'領収書の枚数'],...list.map(l=>[l.date,l.site,l.name,l.start,l.end,...TYPES.map(t=>paid(l,t)),l.receipts.length])]));
+  $('#mpdf').onclick=()=>saveList(list);
+  if(all.length){const sel=()=>picked=all[+($('#who2').value||0)];
+    $('#who2').onchange=sel;
+    $('#openInv').onclick=()=>invoice(sel(),month,admin);
+    $('#openProf').onclick=()=>profile(sel(),admin)}
+  document.querySelectorAll('[data-amt]').forEach(i=>i.onchange=()=>{logs.find(l=>l.id==i.dataset.amt).receipts[i.dataset.i].amount=+i.value||0;save('nippo_logs',logs);admin()});
+  document.querySelectorAll('[data-fold]').forEach(d=>d.ontoggle=()=>opened[d.open?'add':'delete'](d.dataset.fold));
+  $('#menu').hidden=false; // ☰は管理画面だけ
+  bind(admin);
+}
+// 右へすばやくフリックすると前の画面へ(右上の「戻る」と同じ)。拡大中・2本指・入力欄の上では動かない
+let sx=0,sy=0,st=0;
+addEventListener('touchstart',e=>{const t=e.touches[0];
+  st=e.touches.length===1&&!(e.target===document.activeElement&&e.target.matches('input,textarea'))&&!(window.visualViewport&&visualViewport.scale>1.05)?Date.now():0;sx=t.clientX;sy=t.clientY},{passive:true});
+addEventListener('touchend',e=>{if(!st||Date.now()-st>800)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=Math.abs(t.clientY-sy);st=0;
+  if($('#wheel').style.display==='flex'){if(Math.abs(dx)>60&&dy<Math.abs(dx)/2)closeWheel();return}
+  if(!$('#drawer').hidden){if(Math.abs(dx)>50&&dy<Math.abs(dx))$('#drawer').hidden=true;return}
+  if(dx>55&&dy<dx*.7){if($('#viewer').style.display==='flex'){$('#viewer').style.display='none';return}const b=$('#out');if(b)b.click()}},{passive:true});
+// 選ぶ欄は、下から出る上下スクロールの画面にする
+const label=e=>e.options[e.selectedIndex]?e.options[e.selectedIndex].text:'';
+function openWheel(sel,btn){
+  const list=$('#wlist');list.textContent='';let on=null;
+  [...sel.options].forEach((o,i)=>{if(o.text==='選択してください')return;
+    const d=document.createElement('div');d.textContent=o.text;if(i===sel.selectedIndex){d.className='on';on=d}
+    d.onclick=()=>{closeWheel();if(i===sel.selectedIndex)return;sel.selectedIndex=i;btn.firstChild.textContent=label(sel);sel.dispatchEvent(new Event('change'))};list.append(d)});
+  $('#wheel').style.display='flex';
+  const box=$('#wheel>div');box.style.marginTop='0px';
+  box.style.marginTop=Math.max(8,(innerHeight-box.offsetHeight)/2)+'px';
+  list.scrollTop=on?on.offsetTop-list.offsetTop-96:0;
+}
+const closeWheel=()=>$('#wheel').style.display='none';
+$('#wno').onclick=closeWheel;
+$('#wheel').onclick=e=>{if(e.target.id==='wheel')closeWheel()};
+function wheelize(){
+  $('#app').querySelectorAll('select:not(.wheeled)').forEach(sel=>{
+    const b=document.createElement('button'),t=document.createElement('span');b.type='button';
+    b.className='wbtn'+(sel.classList.contains('pi')?' pi':'');t.textContent=label(sel);b.append(t);
+    if(!sel.classList.contains('pi')){const a=document.createElement('span');a.textContent='▲▼';b.append(a)}
+    b.onclick=()=>openWheel(sel,b);sel.classList.add('wheeled');sel.after(b)});
+}
+new MutationObserver(wheelize).observe($('#app'),{childList:true,subtree:true});
+start();
+</script>
+</body>
+</html>

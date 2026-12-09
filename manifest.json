@@ -1,0 +1,15 @@
+{
+ "name": "オンソー現場日報",
+ "short_name": "現場日報",
+ "start_url": "./",
+ "display": "standalone",
+ "background_color": "#0d2b42",
+ "theme_color": "#0d2b42",
+ "icons": [
+  {
+   "src": "icon.png",
+   "sizes": "1024x1024",
+   "type": "image/png"
+  }
+ ]
+}
