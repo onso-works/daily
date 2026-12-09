@@ -83,7 +83,7 @@ details.fold>summary{font-weight:bold;font-size:18px;cursor:pointer;padding:4px 
 .kpi .g3 b{display:block;font-size:24px;color:#5eead4;font-variant-numeric:tabular-nums}.kpi .g3 span{font-size:13px;color:#b9cfe0;font-weight:700}
 .rk{padding:12px 0;border-top:1px solid #eef1f4}.rk:first-of-type{border-top:0}.rk .t{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .rk .nm{font-size:17px;font-weight:800;line-height:1.35}.rk .nm i{font-style:normal;display:inline-block;min-width:26px;text-align:center;background:#14395a;color:#fff;font-size:13px;font-weight:800;padding:2px 6px;border-radius:8px;margin-right:8px;vertical-align:1px}.rk .nm i.r1{background:#0d9488}
-.rk .v{text-align:right;white-space:nowrap;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}.rk .v small{display:block;font-size:13px;color:#6b7783;font-weight:700}
+.rk .v{text-align:right;white-space:nowrap;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}.rk .v small{display:block;font-size:13px;color:#566270;font-weight:700}
 .rk .bar{height:10px;background:#eef2f6;border-radius:99px;margin-top:8px;overflow:hidden}.rk .bar b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#14395a,#0d9488)}
 .cb{display:inline-block;background:#e3f6f2;color:#0f766e;border:1px solid #a7e6da;border-radius:99px;font-size:13px;font-weight:800;padding:1px 9px;margin-right:6px}
 details.fold[open]>summary{margin-bottom:8px}
@@ -155,6 +155,18 @@ body{background:#e9eff5}
 .rk .nm{font-size:18px}.rk .v{font-size:18px}.rk .v small{font-size:14px}
 details.fold>summary{font-size:18px;font-weight:800}
 .kpi .g3 span{font-size:14px}
+/* 世界の基準(WCAG 2.2・Apple HIG・Material)に合わせた見直し: 押す所は44px以上、小さい字は14px以上、薄い灰色を濃く */
+details.fold>summary,details>summary{min-height:48px;display:flex;align-items:center}
+.log .x,.x{min-height:44px;min-width:44px;padding:10px 0}
+.eye{height:44px;min-width:68px}
+.link{min-height:46px}
+#app .big.sub,#app #me{min-height:56px!important;padding-top:14px;padding-bottom:14px}
+.rk .nm i{font-size:14px;min-width:28px}
+.hero p{font-size:14px;color:#c4dcec}
+.hero .ver,.hero p+p{font-size:12px;color:#9fb8cb}
+.item small,.sec small,.log .lh small,.rk .v small{color:#4b5563}
+label{color:#374151}
+.wbtn span:last-child{font-size:12px;color:#5b6675}
 /* 屋外・年配の人でも読めるように(Geminiの案を反映): 濃い文字、大きい字、押しやすい高さ */
 body{background:#f6f7f9;color:#18181b;font-size:17px}
 #app label{font-size:16px;color:#374151;margin-top:18px}
@@ -192,7 +204,7 @@ header #out[hidden]{display:none}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const API="https://script.google.com/macros/s/AKfycbyNdRjq_Y0JnJYHplG8ndTwKSbM7TmxpqNXwLkXHGp-4VVb3ekVeWZO4-gSB2J08uM5/exec";
-const BUILD="1209-1947";
+const BUILD="1209-1951";
 // 本番の保存: Google(Code.gs)とのやりとり。build.js が画面に組み込む
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 let cloud={rates:{},sent:new Map(),sentRates:new Map()}, queue=Promise.resolve(), token=store.get('np_token'), isAdmin=false;
@@ -343,7 +355,7 @@ function login(){
   user=null;photo='';token=null;store.set('np_token',null);logs=[];cloud={rates:{},sent:new Map(),sentRates:new Map()};
   $('#toLogin').hidden=true;$('#who').innerHTML='';$('#menu').hidden=true;
   document.body.classList.add('login');
-  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p><p style="font-size:11px;opacity:.55;margin-top:6px">版 1209-1947</p></div>
+  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p><p style="font-size:12px;color:#9fb8cb;margin-top:6px">版 1209-1951</p></div>
   <form class="card" id="lg"><div class="mbadge">管理者ログイン</div><label>名前</label><input id="nm" required autocomplete="username" value="${esc(store.get('np_name')||'')}">
   <label>暗証番号</label><div class="pwrap"><input id="pw" type="password" required autocomplete="current-password"><button type="button" id="eye" class="eye">表示</button></div>
   <div class="errbox" id="err" role="alert"></div><button class="big" id="go">ログイン</button></form>
@@ -516,11 +528,11 @@ function admin(){setTimeout(home);
   $('#app').innerHTML=`<div class="card"><label>対象の月</label><input type="month" id="mon" value="${month}"><div class="row"><button class="big" id="csv">Excelで保存</button><button class="big" id="mpdf">PDFで保存</button></div></div>
   <div class="card"><b>職人別 請求書</b>${all.length?`<label>職人を選ぶ</label><select id="who2">${all.map((n,i)=>`<option value="${i}"${n===picked?' selected':''}>${esc(n)}${names.includes(n)?'':'(この月の記録なし)'}</option>`).join('')}</select>
   <button class="big" id="openInv">請求書を表示</button><button class="big sub" id="openProf">会社名・振込先を見る</button>`:'<p>職人の記録がありません</p>'}</div>
-  <div class="card"><b>現場の登録</b><small style="display:block;margin:4px 0 10px;color:#6b7783">元請を押すと、その現場が開きます。職人が「＋」で足した現場も、ここに出ます</small>
+  <div class="card"><b>現場の登録</b><small style="display:block;margin:4px 0 10px;color:#566270">元請を押すと、その現場が開きます。職人が「＋」で足した現場も、ここに出ます</small>
   <label>元請</label><select id="rc">${clientList().map(c=>`<option>${esc(c)}</option>`).join('')}<option value="__new">＋ 新しい元請を入力</option></select>
   <input id="rcn" placeholder="元請名を入力" hidden style="margin-top:8px"><label>現場名</label><input id="rs" placeholder="現場名を入力"><label>営業担当</label><select id="rsl"><option>川原</option><option>久原</option></select>
   <button class="big" id="radd">登録する</button>
-  ${[...new Set(siteList.map(x=>x[0]))].map(c=>`<details class="rc" data-c="${esc(c)}"${window.rOpen&&window.rOpen[c]?" open":""} style="margin-top:10px;border-top:1px solid #e3e6ea;padding-top:6px"><summary style="font-weight:800;font-size:18px;cursor:pointer;padding:8px 0;list-style:none;display:flex;justify-content:space-between"><span>${esc(c)} <small style="color:#6b7783;font-weight:600">${siteList.filter(x=>x[0]===c).length}件</small></span><span style="color:#1b6fb0">▼</span></summary>${siteList.map((x,i)=>x[0]===c?`<div class="item"><div>${esc(x[1])}</div><button type="button" class="x" data-rsw="${i}" style="color:#1b6fb0;font-weight:800">営業 ${esc(x[2]||'未定')}</button><button type="button" class="x" data-rdel="${i}">削除</button></div>`:'').join('')}</details>`).join('')}</div>
+  ${[...new Set(siteList.map(x=>x[0]))].map(c=>`<details class="rc" data-c="${esc(c)}"${window.rOpen&&window.rOpen[c]?" open":""} style="margin-top:10px;border-top:1px solid #e3e6ea;padding-top:6px"><summary style="font-weight:800;font-size:18px;cursor:pointer;padding:8px 0;list-style:none;display:flex;justify-content:space-between"><span>${esc(c)} <small style="color:#566270;font-weight:600">${siteList.filter(x=>x[0]===c).length}件</small></span><span style="color:#1b6fb0">▼</span></summary>${siteList.map((x,i)=>x[0]===c?`<div class="item"><div>${esc(x[1])}</div><button type="button" class="x" data-rsw="${i}" style="color:#1b6fb0;font-weight:800">営業 ${esc(x[2]||'未定')}</button><button type="button" class="x" data-rdel="${i}">削除</button></div>`:'').join('')}</details>`).join('')}</div>
   ${kpi}${table('現場別 人工','site')}${table('職人別 人工','name')}${fold('日報一覧',list.map(l=>item(l,true)).join('')||'<p>まだ記録がありません</p>')}`;
   $('#mon').onchange=e=>{month=e.target.value;admin()};
   $('#rc').onchange=()=>{$('#rcn').hidden=$('#rc').value!=='__new'};
@@ -568,7 +580,7 @@ function showWheel(){
 }
 function openList(title,items,cb,add){
   const list=$('#wlist');list.textContent='';
-  const h=document.createElement('div');h.textContent=title;h.style.cssText='font-size:14px;color:#6b7783;font-weight:700;pointer-events:none';list.append(h);
+  const h=document.createElement('div');h.textContent=title;h.style.cssText='font-size:14px;color:#566270;font-weight:700;pointer-events:none';list.append(h);
   if(add){const d=document.createElement('div');d.textContent=add.label;d.style.cssText='color:#1b6fb0;font-weight:800';d.onclick=()=>{closeWheel();setTimeout(add.run,60)};list.append(d)}
   items.forEach(t=>{const d=document.createElement('div');d.textContent=t;d.onclick=()=>{closeWheel();setTimeout(()=>cb(t),60)};list.append(d)});
   showWheel();
