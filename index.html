@@ -292,11 +292,17 @@ function login(){
   $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p></div>
   <form class="card" id="lg"><label>名前</label><input id="nm" required autocomplete="username" value="${esc(store.get('np_name')||'')}">
   <label>暗証番号</label><input id="pw" type="password" required autocomplete="current-password">
-  <button class="big">ログイン</button></form>`;
+  <button class="big">ログイン</button></form>
+  <button class="link" id="adm" type="button">管理者ログイン ›</button>`;
+  let isAdm=false;
+  $('#adm').onclick=()=>{isAdm=!isAdm;
+    $('#lg label').textContent=isAdm?'管理者名':'名前';$('#lg label:nth-of-type(2)').textContent=isAdm?'管理者パスワード':'暗証番号';
+    $('#adm').textContent=isAdm?'‹ 職人のログイン':'管理者ログイン ›';
+    $('#lg button').textContent=isAdm?'管理者としてログイン':'ログイン';$('#pw').value='';($('#nm').value?$('#pw'):$('#nm')).focus()};
   $('#lg').onsubmit=async e=>{e.preventDefault();const b=$('#lg button');b.disabled=true;b.textContent='確認中…';
     try{const j=await api({action:'login',name:$('#nm').value.trim(),pass:$('#pw').value});
       token=j.token;store.set('np_token',token);store.set('np_name',j.name);await openData()}
-    catch(err){b.disabled=false;b.textContent='ログイン';
+    catch(err){b.disabled=false;b.textContent=isAdm?'管理者としてログイン':'ログイン';
       say(err.code==='wrong'?'名前か暗証番号が違います':err.code==='locked'?'まちがいが続いたため、15分後にお試しください':'つながりません')}};
 }
 const home=()=>{const o=$('#out');o.hidden=true;o.onclick=null};
