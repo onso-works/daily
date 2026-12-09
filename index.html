@@ -122,6 +122,22 @@ body.login main{max-width:420px;padding:0 22px 28px}
 body.login .card{background:#fff;border-radius:24px;padding:22px 20px;box-shadow:0 18px 40px #0006}
 .link{display:block;margin:22px auto 0;background:#ffffff14;border:1px solid #ffffff33;color:#fff;font:inherit;font-size:14px;border-radius:999px;padding:11px 24px}
 .note{color:#8fb0c6;font-size:11.5px;text-align:center;line-height:1.7;margin:18px 0 0}
+/* ログイン画面の見直し(ChatGPT・Geminiの案): 背景は画面に固定して白切れを防ぐ、暗証番号の表示切替、エラーは入力欄の近くに */
+html{background:#0b1a2b}
+body.login{background:none;min-height:100dvh}
+body.login::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 18% 12%,#14b8a655 0%,transparent 50%),radial-gradient(circle at 88% 86%,#0e749044 0%,transparent 52%),linear-gradient(165deg,#08182a 0%,#0f3552 55%,#115e6e 100%)}
+body.login main{padding-top:env(safe-area-inset-top);padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+.hero{padding-top:64px;animation:fadeUp .45s ease-out}
+.hero svg{filter:drop-shadow(0 0 22px #4fd8c699)}
+body.login .card{background:#fffffff5;border:1px solid #ffffff99;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);animation:fadeUp .5s ease-out}
+.mbadge{display:none;background:#fff7ed;color:#c2410c;border:1.5px solid #fdba74;font-size:15px;font-weight:800;text-align:center;padding:7px 12px;border-radius:10px;margin-bottom:6px}
+#lg.adm .mbadge{display:block}#lg.adm .big{background:linear-gradient(180deg,#334155,#1e293b);box-shadow:0 6px 16px #1e293b59}
+.pwrap{position:relative}.pwrap input{padding-right:84px}
+.eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);height:42px;min-width:64px;border:0;border-radius:9px;background:#e2e8f0;color:#334155;font:inherit;font-size:15px;font-weight:800}
+.errbox{display:none;background:#fef2f2;border:1.5px solid #dc2626;color:#b91c1c;font-size:16px;font-weight:800;line-height:1.5;padding:12px 14px;border-radius:12px;margin-top:16px}.errbox.on{display:block}
+#app input.bad{border-color:#dc2626;background:#fef2f2}
+body.login .big{min-height:58px;font-size:20px;border-radius:14px;transition:transform .1s,filter .15s}body.login .big:active{transform:scale(.97);filter:brightness(.95)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 /* 屋外・年配の人でも読めるように(Geminiの案を反映): 濃い文字、大きい字、押しやすい高さ */
 body{background:#f6f7f9;color:#18181b;font-size:17px}
 #app label{font-size:16px;color:#374151;margin-top:18px}
@@ -159,7 +175,7 @@ header #out[hidden]{display:none}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const API="https://script.google.com/macros/s/AKfycbyNdRjq_Y0JnJYHplG8ndTwKSbM7TmxpqNXwLkXHGp-4VVb3ekVeWZO4-gSB2J08uM5/exec";
-const BUILD="1209-1936";
+const BUILD="1209-1939";
 // 本番の保存: Google(Code.gs)とのやりとり。build.js が画面に組み込む
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 let cloud={rates:{},sent:new Map(),sentRates:new Map()}, queue=Promise.resolve(), token=store.get('np_token'), isAdmin=false;
@@ -310,21 +326,23 @@ function login(){
   user=null;photo='';token=null;store.set('np_token',null);logs=[];cloud={rates:{},sent:new Map(),sentRates:new Map()};
   $('#toLogin').hidden=true;$('#who').innerHTML='';$('#menu').hidden=true;
   document.body.classList.add('login');
-  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p><p style="font-size:11px;opacity:.55;margin-top:6px">版 1209-1936</p></div>
-  <form class="card" id="lg"><label>名前</label><input id="nm" required autocomplete="username" value="${esc(store.get('np_name')||'')}">
-  <label>暗証番号</label><input id="pw" type="password" required autocomplete="current-password">
-  <button class="big">ログイン</button></form>
+  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p><p style="font-size:11px;opacity:.55;margin-top:6px">版 1209-1939</p></div>
+  <form class="card" id="lg"><div class="mbadge">管理者ログイン</div><label>名前</label><input id="nm" required autocomplete="username" value="${esc(store.get('np_name')||'')}">
+  <label>暗証番号</label><div class="pwrap"><input id="pw" type="password" required autocomplete="current-password"><button type="button" id="eye" class="eye">表示</button></div>
+  <div class="errbox" id="err" role="alert"></div><button class="big" id="go">ログイン</button></form>
   <button class="link" id="adm" type="button">管理者ログイン ›</button>`;
-  let isAdm=false;
-  $('#adm').onclick=()=>{isAdm=!isAdm;
+  let isAdm=false;const showErr=m=>{$('#err').textContent=m;$('#err').classList.add('on');$('#nm').classList.add('bad');$('#pw').classList.add('bad')};const clrErr=()=>{$('#err').classList.remove('on');$('#nm').classList.remove('bad');$('#pw').classList.remove('bad')};
+  $('#eye').onclick=()=>{const p=$('#pw'),s=p.type==='password';p.type=s?'text':'password';$('#eye').textContent=s?'隠す':'表示'};
+  $('#nm').oninput=$('#pw').oninput=clrErr;
+  $('#adm').onclick=()=>{isAdm=!isAdm;$('#lg').classList.toggle('adm',isAdm);clrErr();
     $('#lg label').textContent=isAdm?'管理者名':'名前';$('#lg label:nth-of-type(2)').textContent=isAdm?'管理者パスワード':'暗証番号';
     $('#adm').textContent=isAdm?'‹ 職人のログイン':'管理者ログイン ›';
-    $('#lg button').textContent=isAdm?'管理者としてログイン':'ログイン';$('#pw').value='';($('#nm').value?$('#pw'):$('#nm')).focus()};
-  $('#lg').onsubmit=async e=>{e.preventDefault();const b=$('#lg button');b.disabled=true;b.textContent='確認中…';
+    $('#go').textContent=isAdm?'管理者としてログイン':'ログイン';$('#pw').value='';($('#nm').value?$('#pw'):$('#nm')).focus()};
+  $('#lg').onsubmit=async e=>{e.preventDefault();clrErr();const b=$('#go');b.disabled=true;b.textContent='確認中…';
     try{const j=await api({action:'login',name:$('#nm').value.trim(),pass:$('#pw').value});
       token=j.token;store.set('np_token',token);store.set('np_name',j.name);await openData()}
     catch(err){b.disabled=false;b.textContent=isAdm?'管理者としてログイン':'ログイン';
-      say(err.code==='wrong'?'名前か暗証番号が違います':err.code==='locked'?'まちがいが続いたため、15分後にお試しください':'つながりません')}};
+      showErr(err.code==='wrong'?'名前か暗証番号が違います。もう一度たしかめてください':err.code==='locked'?'まちがいが続いたため、15分後にお試しください':'つながりません。電波のよい所でお試しください')}};
 }
 const home=()=>{const o=$('#out');o.hidden=true;o.onclick=null};
 $('#toLogin').onclick=()=>login();
