@@ -77,6 +77,15 @@ select.wheeled{display:none!important}
 #wlist div.on{background:#e1ecf3;border-radius:10px;font-weight:bold}
 #wlist div{height:40px;line-height:40px;text-align:center;font-size:16px;border-bottom:1px solid #eceff2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 details.fold>summary{font-weight:bold;font-size:18px;cursor:pointer;padding:4px 0}
+.kpi{background:linear-gradient(135deg,#0b2237 0%,#14395a 55%,#136b7a 100%);color:#fff;border-radius:22px;padding:20px 20px 16px;margin-bottom:12px;box-shadow:0 10px 28px #0b223540}
+.kpi .lb{font-size:14px;color:#b9cfe0;font-weight:700}.kpi .big1{font-size:38px;font-weight:800;letter-spacing:.5px;line-height:1.2;font-variant-numeric:tabular-nums}.kpi .big1 small{font-size:16px;font-weight:700;margin-left:4px;color:#d8e6f2}
+.kpi .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid #ffffff26}
+.kpi .g3 b{display:block;font-size:24px;color:#5eead4;font-variant-numeric:tabular-nums}.kpi .g3 span{font-size:13px;color:#b9cfe0;font-weight:700}
+.rk{padding:12px 0;border-top:1px solid #eef1f4}.rk:first-of-type{border-top:0}.rk .t{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.rk .nm{font-size:17px;font-weight:800;line-height:1.35}.rk .nm i{font-style:normal;display:inline-block;min-width:26px;text-align:center;background:#14395a;color:#fff;font-size:13px;font-weight:800;padding:2px 6px;border-radius:8px;margin-right:8px;vertical-align:1px}.rk .nm i.r1{background:#0d9488}
+.rk .v{text-align:right;white-space:nowrap;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}.rk .v small{display:block;font-size:13px;color:#6b7783;font-weight:700}
+.rk .bar{height:10px;background:#eef2f6;border-radius:99px;margin-top:8px;overflow:hidden}.rk .bar b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#14395a,#0d9488)}
+.cb{display:inline-block;background:#e3f6f2;color:#0f766e;border:1px solid #a7e6da;border-radius:99px;font-size:13px;font-weight:800;padding:1px 9px;margin-right:6px}
 details.fold[open]>summary{margin-bottom:8px}
 header #menu{font-size:22px;line-height:1;border:0;padding:4px 10px 4px 0}
 header #menu[hidden],#drawer[hidden]{display:none}
@@ -150,7 +159,7 @@ header #out[hidden]{display:none}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const API="https://script.google.com/macros/s/AKfycbyNdRjq_Y0JnJYHplG8ndTwKSbM7TmxpqNXwLkXHGp-4VVb3ekVeWZO4-gSB2J08uM5/exec";
-const BUILD="1209-1923";
+const BUILD="1209-1936";
 // 本番の保存: Google(Code.gs)とのやりとり。build.js が画面に組み込む
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 let cloud={rates:{},sent:new Map(),sentRates:new Map()}, queue=Promise.resolve(), token=store.get('np_token'), isAdmin=false;
@@ -301,7 +310,7 @@ function login(){
   user=null;photo='';token=null;store.set('np_token',null);logs=[];cloud={rates:{},sent:new Map(),sentRates:new Map()};
   $('#toLogin').hidden=true;$('#who').innerHTML='';$('#menu').hidden=true;
   document.body.classList.add('login');
-  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p><p style="font-size:11px;opacity:.55;margin-top:6px">版 1209-1923</p></div>
+  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p><p style="font-size:11px;opacity:.55;margin-top:6px">版 1209-1936</p></div>
   <form class="card" id="lg"><label>名前</label><input id="nm" required autocomplete="username" value="${esc(store.get('np_name')||'')}">
   <label>暗証番号</label><input id="pw" type="password" required autocomplete="current-password">
   <button class="big">ログイン</button></form>
@@ -322,7 +331,7 @@ $('#toLogin').onclick=()=>login();
 const head=t=>{document.body.classList.remove('login');$('#toLogin').hidden=false;$('#menu').hidden=true;$('#who').innerHTML=esc(t)+' <button id="out">戻る</button>';$('#out').onclick=login};
 
 function item(l,admin){
-  return `<div class="item"><div><b>${esc(l.site)}</b><small>${l.client?esc(l.client)+' ':''}${l.date.slice(5).replace('-','/')} ${admin?esc(l.name)+' ':''}${l.start}〜${l.end}</small>
+  return `<div class="item"><div><b>${esc(l.site)}</b><small>${l.client?(admin?'<span class="cb">'+esc(l.client)+'</span>':esc(l.client)+' '):''}${l.date.slice(5).replace('-','/')} ${admin?esc(l.name)+' ':''}${l.start}〜${l.end}</small>
   ${l.receipts.map((r,i)=>`<span class="rc">${r.photo?`<img class="thumb" src="${r.photo}" data-id="${l.id}" alt="領収書">`:''}<small>${r.type}${!admin&&r.amount?' '+yen(r.amount):''}</small>${admin?`<input class="amt" type="number" inputmode="numeric" data-amt="${l.id}" data-i="${i}" value="${r.amount||''}" placeholder="金額 円">`:''}</span>`).join('')}</div>
   <button class="x" data-del="${l.id}">削除</button></div>`;
 }
@@ -458,8 +467,10 @@ function admin(){setTimeout(home);
   head('管理');
   const list=logs.filter(l=>l.date.startsWith(month)).sort((a,b)=>a.date.localeCompare(b.date));
   const sum=key=>Object.entries(list.reduce((o,l)=>{const s=o[l[key]]??={n:0,p:0};s.n++;s.p+=paid(l);return o},{}));
-  const table=(t,key)=>fold(t,`<table><tr><th>${key==='site'?'現場名':'担当者'}</th><th class="n">件</th><th class="n">立替</th></tr>${
-    sum(key).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${v.n}</td><td class="n">${yen(v.p)}</td></tr>`).join('')}</table>`);
+  const hrs=l=>{const a=l.start.split(':'),b=l.end.split(':');return Math.max(0,(+b[0]*60+ +b[1])-(+a[0]*60+ +a[1]))/60};
+  const table=(t,key)=>{const rows=sum(key).sort((a,b)=>b[1].n-a[1].n||b[1].p-a[1].p),mx=Math.max(1,...rows.map(r=>r[1].n));
+    return fold(t,rows.map(([k,v],i)=>`<div class="rk"><div class="t"><div class="nm"><i${i===0?' class="r1"':''}>${i+1}</i>${esc(k)}</div><div class="v">${v.n}件<small>立替 ${yen(v.p)}</small></div></div><div class="bar"><b style="width:${Math.round(v.n/mx*100)}%"></b></div></div>`).join('')||'<p>記録がありません</p>')};
+  const kpi=`<div class="kpi"><div class="lb">${month.replace('-','年')}月 稼働</div><div class="big1">${list.length}<small>件</small></div><div class="g3"><div><b>${new Set(list.map(l=>l.site)).size}</b><span>現場</span></div><div><b>${new Set(list.map(l=>l.name)).size}</b><span>職人</span></div><div><b>${Math.round(list.reduce((a,l)=>a+hrs(l),0))}</b><span>時間</span></div></div></div>`;
   const names=[...new Set(list.map(l=>l.name))];
   const all=workers();
   $('#app').innerHTML=`<div class="card"><label>月</label><input type="month" id="mon" value="${month}"><div class="row"><button class="big" id="csv">Excel出力</button><button class="big" id="mpdf">PDF出力</button></div></div>
@@ -470,7 +481,7 @@ function admin(){setTimeout(home);
   <input id="rcn" placeholder="元請名を入力" hidden style="margin-top:8px"><label>現場名</label><input id="rs" placeholder="現場名を入力"><label>営業担当</label><select id="rsl"><option>川原</option><option>久原</option></select>
   <button class="big" id="radd">登録する</button>
   ${[...new Set(siteList.map(x=>x[0]))].map(c=>`<details class="rc" data-c="${esc(c)}"${window.rOpen&&window.rOpen[c]?" open":""} style="margin-top:10px;border-top:1px solid #e3e6ea;padding-top:6px"><summary style="font-weight:800;font-size:18px;cursor:pointer;padding:8px 0;list-style:none;display:flex;justify-content:space-between"><span>${esc(c)} <small style="color:#6b7783;font-weight:600">${siteList.filter(x=>x[0]===c).length}件</small></span><span style="color:#1b6fb0">▼</span></summary>${siteList.map((x,i)=>x[0]===c?`<div class="item"><div>${esc(x[1])}</div><button type="button" class="x" data-rsw="${i}" style="color:#1b6fb0;font-weight:800">営業 ${esc(x[2]||'未定')}</button><button type="button" class="x" data-rdel="${i}">削除</button></div>`:'').join('')}</details>`).join('')}</div>
-  ${table('現場別集計','site')}${table('担当者別集計','name')}${fold('稼働明細',list.map(l=>item(l,true)).join('')||'<p>記録がありません</p>')}`;
+  ${kpi}${table('現場別集計','site')}${table('担当者別集計','name')}${fold('稼働明細',list.map(l=>item(l,true)).join('')||'<p>記録がありません</p>')}`;
   $('#mon').onchange=e=>{month=e.target.value;admin()};
   $('#rc').onchange=()=>{$('#rcn').hidden=$('#rc').value!=='__new'};
   $('#radd').onclick=()=>{const c=($('#rc').value==='__new'?$('#rcn').value:$('#rc').value).trim(),n=$('#rs').value.trim();
