@@ -198,18 +198,18 @@ header #out[hidden]{display:none}
 <div id="toLogin" class="noprint" style="max-width:600px;margin:0 auto;padding:0 12px 32px" hidden><button type="button" class="big sub">ログアウト</button></div>
 <div id="msg" role="status"></div>
 <div id="drawer" hidden><div><b>メニュー</b><button class="big sub" id="mNew">担当者を追加</button><button class="big sub" id="mPw">パスワード変更</button></div></div>
-<div id="wheel"><div><div class="wbar"><button id="wno">やめる</button><button id="wok"><b>決定</b></button></div><div class="wwrap"><div id="wlist"></div></div></div></div>
+<div id="wheel"><div><div class="wbar"><button id="wno">キャンセル</button><button id="wok"><b>確定</b></button></div><div class="wwrap"><div id="wlist"></div></div></div></div>
 <div id="viewer" onclick="this.style.display='none'"><img id="big" alt="領収書"></div>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const API="https://script.google.com/macros/s/AKfycbyNdRjq_Y0JnJYHplG8ndTwKSbM7TmxpqNXwLkXHGp-4VVb3ekVeWZO4-gSB2J08uM5/exec";
-const BUILD="1209-1951";
+const BUILD="1210-2055";
 // 本番の保存: Google(Code.gs)とのやりとり。build.js が画面に組み込む
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 let cloud={rates:{},sent:new Map(),sentRates:new Map()}, queue=Promise.resolve(), token=store.get('np_token'), isAdmin=false;
 const load=(k,d)=>k==='nippo_rates'?structuredClone(cloud.rates):k==='nippo_logs'?d:store.get(k)??d;
-const save=(k,v)=>{if(k==='nippo_siteadd'){queue=queue.then(async()=>{const r=await api({action:'addsite',client:v[0],site:v[1],sales:v[2]});siteList=r.sites||siteList}).catch(()=>say('現場の追加を送れませんでした。電波のよい所でやり直してください'));return true}if(k==='nippo_sitelist'){queue=queue.then(()=>api({action:'savesites',sites:v})).catch(()=>say('現場の登録を送れませんでした。電波のよい所でやり直してください'));return true}if(k==='nippo_rates')cloud.rates=structuredClone(v);else if(k!=='nippo_logs'){store.set(k,v);return true}push();return true};
+const save=(k,v)=>{if(k==='nippo_siteadd'){queue=queue.then(async()=>{const r=await api({action:'addsite',client:v[0],site:v[1],sales:v[2]});siteList=r.sites||siteList}).catch(()=>say('現場を追加できませんでした。通信環境の良い場所で再度お試しください'));return true}if(k==='nippo_sitelist'){queue=queue.then(()=>api({action:'savesites',sites:v})).catch(()=>say('現場を登録できませんでした。通信環境の良い場所で再度お試しください'));return true}if(k==='nippo_rates')cloud.rates=structuredClone(v);else if(k!=='nippo_logs'){store.set(k,v);return true}push();return true};
 async function api(q){
   const r=await fetch(API,{method:'POST',body:JSON.stringify({...q,token})});
   const j=await r.json();
@@ -229,8 +229,8 @@ const empty=c=>!c.logs.length&&!c.removed.length&&!Object.keys(c.rates).length;
 // 送れていない分は端末に残し、次に開いたときに送る
 function keep(){if(!token)return;const c=changes();if(!store.set('np_outbox',empty(c)?null:{user:store.get('np_name'),...c}))say('端末の空きが足りません。電波のよい所で開いたままにしてください')}
 function push(){keep();queue=queue.then(sync).catch(e=>{
-  if(e.code==='login'){token=null;store.set('np_token',null);login();say('もう一度ログインしてください')}
-  else say('まだ送れていません。電波のよい所でアプリを開き直すと送ります')})}
+  if(e.code==='login'){token=null;store.set('np_token',null);login();say('再度ログインしてください')}
+  else say('未送信です。通信環境の良い場所でアプリを開き直すと送信されます')})}
 async function sync(){
   const c=changes();if(empty(c))return;
   const originals=c.logs.map(l=>l.receipts.slice()), body=structuredClone(c);
@@ -269,7 +269,7 @@ async function start(){
   $('#app').innerHTML='<div class="card">読み込み中…</div>';
   try{await openData()}catch(e){
     if(e.code==='login'){token=null;store.set('np_token',null);login();return}
-    $('#app').innerHTML='<div class="card">つながりません。電波のよい所でもう一度お試しください。<button class="big" id="retry">再読み込み</button></div>';
+    $('#app').innerHTML='<div class="card">接続できません。通信環境の良い場所で再度お試しください。<button class="big" id="retry">再読み込み</button></div>';
     $('#retry').onclick=start;
   }
 }
@@ -335,6 +335,8 @@ async function savePdf(filename){
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 // 領収書: 1件の記録に何枚でも付く。前の版の記録(パーキング1枚)も読めるようにする
 const TYPES=['パーキング','高速代','ガソリン代','材料代'];
+const LB={'パーキング':'駐車料金','高速代':'高速料金','ガソリン代':'燃料費','材料代':'材料費'};
+const lb=t=>LB[t]||t;
 const CLIENTS=['フロンティアコンサルティング','ZenCraft','三清社','円満堂','匠和','藤澤建設','サンクレス','太平エンジニアリング','シー・スペース'];
 let siteList=load('nippo_sitelist',[]); // 登録済みの現場 [[元請,現場名],...] 管理者だけが登録する
 const tag=l=>l.client?l.client+' '+l.site:l.site;
@@ -355,7 +357,7 @@ function login(){
   user=null;photo='';token=null;store.set('np_token',null);logs=[];cloud={rates:{},sent:new Map(),sentRates:new Map()};
   $('#toLogin').hidden=true;$('#who').innerHTML='';$('#menu').hidden=true;
   document.body.classList.add('login');
-  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p><p style="font-size:12px;color:#9fb8cb;margin-top:6px">版 1209-1951</p></div>
+  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p><p style="font-size:12px;color:#9fb8cb;margin-top:6px">版 1210-2055</p></div>
   <form class="card" id="lg"><div class="mbadge">管理者ログイン</div><label>名前</label><input id="nm" required autocomplete="username" value="${esc(store.get('np_name')||'')}">
   <label>暗証番号</label><div class="pwrap"><input id="pw" type="password" required autocomplete="current-password"><button type="button" id="eye" class="eye">表示</button></div>
   <div class="errbox" id="err" role="alert"></div><button class="big" id="go">ログイン</button></form>
@@ -371,7 +373,7 @@ function login(){
     try{const j=await api({action:'login',name:$('#nm').value.trim(),pass:$('#pw').value});
       token=j.token;store.set('np_token',token);store.set('np_name',j.name);await openData()}
     catch(err){b.disabled=false;b.textContent=isAdm?'管理者としてログイン':'ログイン';
-      showErr(err.code==='wrong'?'名前か暗証番号が違います。もう一度たしかめてください':err.code==='locked'?'まちがいが続いたため、15分後にお試しください':'つながりません。電波のよい所でお試しください')}};
+      showErr(err.code==='wrong'?'名前または暗証番号が正しくありません':err.code==='locked'?'入力の誤りが続いたため、15分後に再度お試しください':'接続できません。通信環境の良い場所で再度お試しください')}};
 }
 const home=()=>{const o=$('#out');o.hidden=true;o.onclick=null};
 $('#toLogin').onclick=()=>login();
@@ -384,13 +386,13 @@ function item(l,admin){
   return `<div class="log"><div class="lt"><div class="ld"><b>${md}</b><span class="wd${d.getDay()===0?' su':d.getDay()===6?' sa':''}">${WD[d.getDay()]}</span></div><div class="lh">${l.start}〜${l.end}<small>${Math.round(h*10)/10}時間</small></div></div>
   <div class="ls">${esc(l.site)}</div>
   <div class="lm">${l.client?'<span class="cb">'+esc(l.client)+'</span>':''}${admin?'<span class="who">'+esc(l.name)+'</span>':''}</div>
-  ${l.receipts.length?'<div class="lr">'+l.receipts.map((r,i)=>`<span class="rc">${r.photo?`<img class="thumb" src="${r.photo}" data-id="${l.id}" alt="領収書">`:''}<small>${r.type}${!admin&&r.amount?' '+yen(r.amount):''}</small>${admin?`<input class="amt" type="number" inputmode="numeric" data-amt="${l.id}" data-i="${i}" value="${r.amount||''}" placeholder="金額 円">`:''}</span>`).join('')+'</div>':''}
-  <div class="lx"><button class="x" data-del="${l.id}">この記録を消す</button></div></div>`;
+  ${l.receipts.length?'<div class="lr">'+l.receipts.map((r,i)=>`<span class="rc">${r.photo?`<img class="thumb" src="${r.photo}" data-id="${l.id}" alt="領収書">`:''}<small>${lb(r.type)}${!admin&&r.amount?' '+yen(r.amount):''}</small>${admin?`<input class="amt" type="number" inputmode="numeric" data-amt="${l.id}" data-i="${i}" value="${r.amount||''}" placeholder="金額 円">`:''}</span>`).join('')+'</div>':''}
+  <div class="lx"><button class="x" data-del="${l.id}">削除</button></div></div>`;
 }
 function bind(redraw){
   document.querySelectorAll('.thumb[data-id]').forEach(i=>i.onclick=()=>{$('#big').src=i.src;$('#viewer').style.display='flex'});
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
-    if(b.textContent!=='本当に削除'){b.textContent='本当に削除';return}
+    if(b.textContent!=='削除を確定'){b.textContent='削除を確定';return}
     logs=logs.filter(l=>l.id!=b.dataset.del);save('nippo_logs',logs);redraw()});
 }
 
@@ -434,7 +436,7 @@ function invoice(name,ym,back){
   <div class="from"><div class="seal">印</div><b>${esc(r.company||name)}</b>${[r.addr,r.tel&&'TEL '+r.tel,r.reg&&'登録番号 '+r.reg].filter(Boolean).map(v=>'<br>'+esc(v)).join('')}</div></div>
   <table class="inv"><colgroup><col style="width:9%"><col style="width:49%"><col style="width:8%"><col style="width:16%"><col style="width:18%"></colgroup>
   <thead><tr><th>日</th><th>現場名</th><th>数量</th><th>単価${r.tax==='10'?'(税抜)':''}</th><th>金額${r.tax==='10'?'(税抜)':''}</th></tr></thead><tbody>${rows}</tbody>
-  <tfoot>${r.tax==='10'?foot('税抜金額合計 10%対象',num(sub))+foot('消費税等 10%',num(tax)):foot('小計',num(sub))}${extra.map(([t,v])=>foot(t+'(立替・税込)',num(v))).join('')}${foot(r.tax==='10'?'合計(税込)':'合計',yen(total))}</tfoot></table>
+  <tfoot>${r.tax==='10'?foot('税抜金額合計 10%対象',num(sub))+foot('消費税等 10%',num(tax)):foot('小計',num(sub))}${extra.map(([t,v])=>foot(lb(t)+'(立替・税込)',num(v))).join('')}${foot(r.tax==='10'?'合計(税込)':'合計',yen(total))}</tfoot></table>
   <div class="foot"><span>${r.bank?'お振込先: '+esc(r.bank):''}</span><span>${y}年${m}月${last}日</span></div></div></div>`;
   fit();
   $('[data-k=tax]').value=r.tax;
@@ -446,7 +448,7 @@ function invoice(name,ym,back){
   document.querySelectorAll('.pi').forEach(i=>i.onchange=()=>{const l=logs.find(x=>x.id==i.dataset.id);l.price=+i.value.replace(/[^0-9]/g,'')||0;save('nippo_logs',logs);again()});
   $('#prof').onclick=()=>profile(name,()=>invoice(name,ym,back));
   $('#xl').onclick=()=>saveFile(`請求書_${name}_${ym}.csv`,csvBlob([['請求書',ym],['宛先','オンソー有限会社 御中'],['請求元',r.company||name],['住所',r.addr],['登録番号',r.reg],[],
-    ['日付','現場名','数量','単価','金額'],...list.map(l=>[l.date,tag(l),1,price(l),price(l)]),[],['','','','小計',sub],['','','','消費税',tax],...extra.map(([t,v])=>['','','',t+'(立替・税込)',v]),['','','','合計',total]]));
+    ['日付','現場名','数量','単価','金額'],...list.map(l=>[l.date,tag(l),1,price(l),price(l)]),[],['','','','小計',sub],['','','','消費税',tax],...extra.map(([t,v])=>['','','',lb(t)+'(立替・税込)',v]),['','','','合計',total]]));
   $('#pr').onclick=()=>{if(list.some(l=>!price(l))){say('単価を入れてください');return}savePdf(`請求書_${name}_${ym}.pdf`)};
 }
 
@@ -480,20 +482,20 @@ function worker(){
   const mine=logs.filter(l=>l.name===user).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
   const from=new Date(Date.now()-30*864e5).toISOString().slice(0,10);
   $('#app').innerHTML=`<form class="card" id="f">
-  <label>日付</label><input type="date" id="date" value="${today()}" required>
-  <label>現場名</label><button type="button" class="wbtn" id="siteBtn"><span>ここを押して選ぶ</span><span>▲▼</span></button>
-  <div class="row"><div><label>はじめの時間</label><input type="time" id="start" value="08:00" required></div>
-  <div><label>おわりの時間</label><input type="time" id="end" value="17:00" required></div></div>
-  <div class="sec"><span>領収書</span><small>押して写真をとる</small></div><div class="scans">${TYPES.map((t,i)=>`<button type="button" class="scan" data-scan="${i}" style="--c:${SCAN[i][0]};--t:${SCAN[i][1]}" aria-label="${t}の領収書を撮る"><i><svg viewBox="0 0 24 24">${SCAN[i][2]}</svg></i>${t}<em></em></button>`).join('')}</div>
+  <label>作業日</label><input type="date" id="date" value="${today()}" required>
+  <label>現場名</label><button type="button" class="wbtn" id="siteBtn"><span>現場を選択</span><span>▲▼</span></button>
+  <div class="row"><div><label>開始時刻</label><input type="time" id="start" value="08:00" required></div>
+  <div><label>終了時刻</label><input type="time" id="end" value="17:00" required></div></div>
+  <div class="sec"><span>領収書</span><small>タップして撮影</small></div><div class="scans">${TYPES.map((t,i)=>`<button type="button" class="scan" data-scan="${i}" style="--c:${SCAN[i][0]};--t:${SCAN[i][1]}" aria-label="${lb(t)}の領収書を撮影"><i><svg viewBox="0 0 24 24">${SCAN[i][2]}</svg></i>${lb(t)}<em></em></button>`).join('')}</div>
   <input type="file" accept="image/*" id="pic" hidden><div id="shots"></div>
-  <button class="big">日報を送る</button></form>
+  <button class="big">日報を提出</button></form>
   <div class="card"><button type="button" class="big sub" id="me" style="margin-top:0">会社名・振込先を登録</button></div>
-  <div class="card"><label>対象月</label><input type="month" id="im" value="${today().slice(0,7)}"><button class="big sub" id="inv">請求書を作成</button></div>
-  <div class="card"><b>稼働履歴</b>${mine.map(l=>item(l)).join('')||'<p>データはありません</p>'}</div>`;
+  <div class="card"><label>対象月</label><input type="month" id="im" value="${today().slice(0,7)}"><button class="big sub" id="inv">請求書作成</button></div>
+  <div class="card"><b>稼働履歴</b>${mine.map(l=>item(l)).join('')||'<p>記録がありません</p>'}</div>`;
   let pc='',ps='';
   $('#siteBtn').onclick=()=>chooseSite((c,s)=>{pc=c;ps=s;$('#siteBtn').firstChild.textContent=c+' / '+s});
   let shots=[],type='';
-  const drawShots=()=>{document.querySelectorAll('[data-scan]').forEach(b=>{const n=shots.filter(r=>r.type===TYPES[b.dataset.scan]).length;b.classList.toggle('done',n>0);b.querySelector('em').textContent=n?n+'枚':''});$('#shots').innerHTML=shots.map((r,i)=>`<div class="item"><img class="thumb" src="${r.photo}" alt="領収書"><div>${r.type}</div><button type="button" class="x" data-off="${i}">取り消す</button></div>`).join('');
+  const drawShots=()=>{document.querySelectorAll('[data-scan]').forEach(b=>{const n=shots.filter(r=>r.type===TYPES[b.dataset.scan]).length;b.classList.toggle('done',n>0);b.querySelector('em').textContent=n?n+'枚':''});$('#shots').innerHTML=shots.map((r,i)=>`<div class="item"><img class="thumb" src="${r.photo}" alt="領収書"><div>${lb(r.type)}</div><button type="button" class="x" data-off="${i}">取消</button></div>`).join('');
     document.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{shots.splice(b.dataset.off,1);drawShots()})};
   document.querySelectorAll('[data-scan]').forEach(b=>b.onclick=()=>{type=TYPES[b.dataset.scan];$('#pic').value='';$('#pic').click()});
   $('#pic').onchange=e=>{const file=e.target.files[0];if(!file)return;const kind=type,img=new Image();
@@ -503,10 +505,10 @@ function worker(){
     img.src=URL.createObjectURL(file)};
   $('#f').onsubmit=e=>{e.preventDefault();
     const l={id:Date.now(),name:user,date:$('#date').value,client:pc,site:ps,sales:(siteList.find(x=>x[0]===pc&&x[1]===ps)||[])[2]||'',start:$('#start').value,end:$('#end').value,receipts:shots};
-    if(!l.site){say('現場名を選択してください');return}
+    if(!l.site){say('現場を選択してください');return}
     logs.push(l);if(!save('nippo_logs',logs)){logs.pop();return}
     if(!sites.includes(l.site)){sites.push(l.site);save('nippo_sites',sites)}
-    worker();say('提出しました')};
+    worker();say('日報を提出しました')};
   $('#me').onclick=()=>profile(user,worker);
   $('#inv').onclick=()=>invoice(user,$('#im').value||today().slice(0,7),worker);
   bind(worker);
@@ -521,19 +523,19 @@ function admin(){setTimeout(home);
   const sum=key=>Object.entries(list.reduce((o,l)=>{const s=o[l[key]]??={n:0,p:0};s.n++;s.p+=paid(l);return o},{}));
   const hrs=l=>{const a=l.start.split(':'),b=l.end.split(':');return Math.max(0,(+b[0]*60+ +b[1])-(+a[0]*60+ +a[1]))/60};
   const table=(t,key)=>{const rows=sum(key).sort((a,b)=>b[1].n-a[1].n||b[1].p-a[1].p),mx=Math.max(1,...rows.map(r=>r[1].n));
-    return fold(t,rows.map(([k,v],i)=>`<div class="rk"><div class="t"><div class="nm"><i${i===0?' class="r1"':''}>${i+1}</i>${esc(k)}</div><div class="v">${v.n}人工<small>経費 ${yen(v.p)}</small></div></div><div class="bar"><b style="width:${Math.round(v.n/mx*100)}%"></b></div></div>`).join('')||'<p>まだ記録がありません</p>')};
-  const kpi=`<div class="kpi"><div class="lb">${month.replace('-','年')}月 のまとめ</div><div class="big1">${list.length}<small>人工</small></div><div class="g3"><div><b>${new Set(list.map(l=>l.site)).size}</b><span>現場</span></div><div><b>${new Set(list.map(l=>l.name)).size}</b><span>職人</span></div><div><b>${Math.round(list.reduce((a,l)=>a+hrs(l),0))}</b><span>時間</span></div></div></div>`;
+    return fold(t,rows.map(([k,v],i)=>`<div class="rk"><div class="t"><div class="nm"><i${i===0?' class="r1"':''}>${i+1}</i>${esc(k)}</div><div class="v">${v.n}人工<small>経費 ${yen(v.p)}</small></div></div><div class="bar"><b style="width:${Math.round(v.n/mx*100)}%"></b></div></div>`).join('')||'<p>記録がありません</p>')};
+  const kpi=`<div class="kpi"><div class="lb">${month.replace('-','年')}月の集計</div><div class="big1">${list.length}<small>人工</small></div><div class="g3"><div><b>${new Set(list.map(l=>l.site)).size}</b><span>現場</span></div><div><b>${new Set(list.map(l=>l.name)).size}</b><span>職人</span></div><div><b>${Math.round(list.reduce((a,l)=>a+hrs(l),0))}</b><span>時間</span></div></div></div>`;
   const names=[...new Set(list.map(l=>l.name))];
   const all=workers();
   $('#app').innerHTML=`<div class="card"><label>対象の月</label><input type="month" id="mon" value="${month}"><div class="row"><button class="big" id="csv">Excelで保存</button><button class="big" id="mpdf">PDFで保存</button></div></div>
   <div class="card"><b>職人別 請求書</b>${all.length?`<label>職人を選ぶ</label><select id="who2">${all.map((n,i)=>`<option value="${i}"${n===picked?' selected':''}>${esc(n)}${names.includes(n)?'':'(この月の記録なし)'}</option>`).join('')}</select>
   <button class="big" id="openInv">請求書を表示</button><button class="big sub" id="openProf">会社名・振込先を見る</button>`:'<p>職人の記録がありません</p>'}</div>
-  <div class="card"><b>現場の登録</b><small style="display:block;margin:4px 0 10px;color:#566270">元請を押すと、その現場が開きます。職人が「＋」で足した現場も、ここに出ます</small>
+  <div class="card"><b>現場登録</b><small style="display:block;margin:4px 0 10px;color:#566270">元請をタップすると現場一覧が表示されます。職人が「＋」で追加した現場も含まれます</small>
   <label>元請</label><select id="rc">${clientList().map(c=>`<option>${esc(c)}</option>`).join('')}<option value="__new">＋ 新しい元請を入力</option></select>
   <input id="rcn" placeholder="元請名を入力" hidden style="margin-top:8px"><label>現場名</label><input id="rs" placeholder="現場名を入力"><label>営業担当</label><select id="rsl"><option>川原</option><option>久原</option></select>
-  <button class="big" id="radd">登録する</button>
+  <button class="big" id="radd">登録</button>
   ${[...new Set(siteList.map(x=>x[0]))].map(c=>`<details class="rc" data-c="${esc(c)}"${window.rOpen&&window.rOpen[c]?" open":""} style="margin-top:10px;border-top:1px solid #e3e6ea;padding-top:6px"><summary style="font-weight:800;font-size:18px;cursor:pointer;padding:8px 0;list-style:none;display:flex;justify-content:space-between"><span>${esc(c)} <small style="color:#566270;font-weight:600">${siteList.filter(x=>x[0]===c).length}件</small></span><span style="color:#1b6fb0">▼</span></summary>${siteList.map((x,i)=>x[0]===c?`<div class="item"><div>${esc(x[1])}</div><button type="button" class="x" data-rsw="${i}" style="color:#1b6fb0;font-weight:800">営業 ${esc(x[2]||'未定')}</button><button type="button" class="x" data-rdel="${i}">削除</button></div>`:'').join('')}</details>`).join('')}</div>
-  ${kpi}${table('現場別 人工','site')}${table('職人別 人工','name')}${fold('日報一覧',list.map(l=>item(l,true)).join('')||'<p>まだ記録がありません</p>')}`;
+  ${kpi}${table('現場別 人工','site')}${table('職人別 人工','name')}${fold('日報一覧',list.map(l=>item(l,true)).join('')||'<p>記録がありません</p>')}`;
   $('#mon').onchange=e=>{month=e.target.value;admin()};
   $('#rc').onchange=()=>{$('#rcn').hidden=$('#rc').value!=='__new'};
   $('#radd').onclick=()=>{const c=($('#rc').value==='__new'?$('#rcn').value:$('#rc').value).trim(),n=$('#rs').value.trim();
@@ -541,7 +543,7 @@ function admin(){setTimeout(home);
     if(siteList.some(x=>x[0]===c&&x[1]===n)){say('すでに登録されています');return}
     siteList.push([c,n,$('#rsl').value]);save('nippo_sitelist',siteList);admin()};
   window.rOpen=window.rOpen||{};document.querySelectorAll('details.rc').forEach(d=>d.ontoggle=()=>{window.rOpen[d.dataset.c]=d.open});document.querySelectorAll('[data-rsw]').forEach(b=>b.onclick=()=>{const x=siteList[+b.dataset.rsw];x[2]=x[2]==='川原'?'久原':'川原';save('nippo_sitelist',siteList);admin()});document.querySelectorAll('[data-rdel]').forEach(b=>b.onclick=()=>{siteList.splice(+b.dataset.rdel,1);save('nippo_sitelist',siteList);admin()});
-  $('#csv').onclick=()=>saveFile(`現場日報_${month}.csv`,csvBlob([['日付','元請','現場名','営業担当','職人','開始','終了',...TYPES.map(t=>t+'(円)'),'領収書の枚数'],...list.map(l=>[l.date,l.client||'',l.site,l.sales||'',l.name,l.start,l.end,...TYPES.map(t=>paid(l,t)),l.receipts.length])]));
+  $('#csv').onclick=()=>saveFile(`現場日報_${month}.csv`,csvBlob([['日付','元請','現場名','営業担当','職人','開始','終了',...TYPES.map(t=>lb(t)+'(円)'),'領収書の枚数'],...list.map(l=>[l.date,l.client||'',l.site,l.sales||'',l.name,l.start,l.end,...TYPES.map(t=>paid(l,t)),l.receipts.length])]));
   $('#mpdf').onclick=()=>saveList(list);
   if(all.length){const sel=()=>picked=all[+($('#who2').value||0)];
     $('#who2').onchange=sel;
@@ -588,15 +590,15 @@ function openList(title,items,cb,add){
 function askText(title,cb){
   const list=$('#wlist');list.textContent='';
   const h=document.createElement('div');h.textContent=title;h.style.cssText='font-size:15px;color:#33404d;font-weight:700;pointer-events:none';
-  const inp=document.createElement('input');inp.placeholder='ここに入力';inp.style.cssText='width:100%;margin:12px 0';
-  const b=document.createElement('button');b.type='button';b.className='big';b.textContent='決定';
+  const inp=document.createElement('input');inp.placeholder='入力してください';inp.style.cssText='width:100%;margin:12px 0';
+  const b=document.createElement('button');b.type='button';b.className='big';b.textContent='確定';
   b.onclick=()=>{const v=inp.value.trim();if(!v){say('入力してください');return}closeWheel();setTimeout(()=>cb(v),60)};
   list.append(h,inp,b);showWheel();inp.focus();
 }
 function chooseSite(cb){
   const done=(c,n)=>openList('この現場の営業担当を選んでください',['川原','久原'],sl=>{if(!siteList.some(x=>x[0]===c&&x[1]===n)){siteList.push([c,n,sl]);save('nippo_siteadd',[c,n,sl])}cb(c,n)});
-  const pickSite=c=>openList('現場名を選んでください(元請: '+c+')',siteList.filter(x=>x[0]===c).map(x=>x[1]),n=>cb(c,n),{label:'＋ 新しい現場を追加',run:()=>askText('現場名を入力してください(元請: '+c+')',n=>done(c,n))});
-  openList('元請を選んでください',clientList(),pickSite,{label:'＋ 元請を追加',run:()=>askText('元請の名前を入力してください',c=>askText('現場名を入力してください(元請: '+c+')',n=>done(c,n)))});
+  const pickSite=c=>openList('現場を選択(元請: '+c+')',siteList.filter(x=>x[0]===c).map(x=>x[1]),n=>cb(c,n),{label:'＋ 現場を追加',run:()=>askText('現場名を入力(元請: '+c+')',n=>done(c,n))});
+  openList('元請を選択',clientList(),pickSite,{label:'＋ 元請を追加',run:()=>askText('元請名を入力',c=>askText('現場名を入力(元請: '+c+')',n=>done(c,n)))});
 }
 $('#wno').onclick=closeWheel;
 $('#wheel').onclick=e=>{if(e.target.id==='wheel')closeWheel()};
