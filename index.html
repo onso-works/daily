@@ -115,6 +115,7 @@ details.fold>summary{font-size:16px}
 body.login{background:linear-gradient(170deg,#08182a 0%,#0f3552 55%,#14587a 100%) fixed;min-height:100vh}
 /* パソコンでは「戻る」を中身の幅に寄せる */
 header{padding-left:max(14px,calc(50% - 348px));padding-right:max(14px,calc(50% - 348px))}
+.cback{display:block;margin:0 0 4px auto;min-height:44px;padding:8px 22px;background:#fff;border:1px solid #c4cfdb;border-radius:999px;color:#12496b;font-size:15px;font-weight:bold;cursor:pointer}
 body.login header{display:none}
 body.login main{max-width:420px;padding:0 22px 28px}
 .hero{text-align:center;color:#fff;padding:56px 0 28px}
@@ -206,7 +207,7 @@ header #out[hidden]{display:none}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const API="https://script.google.com/macros/s/AKfycbyNdRjq_Y0JnJYHplG8ndTwKSbM7TmxpqNXwLkXHGp-4VVb3ekVeWZO4-gSB2J08uM5/exec";
-const BUILD="1211-2022";
+const BUILD="1211-2023";
 // 本番の保存: Google(Code.gs)とのやりとり。build.js が画面に組み込む
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 let cloud={rates:{},sent:new Map(),sentRates:new Map()}, queue=Promise.resolve(), token=store.get('np_token'), isAdmin=false;
@@ -359,7 +360,7 @@ function login(){
   user=null;photo='';token=null;store.set('np_token',null);logs=[];cloud={rates:{},sent:new Map(),sentRates:new Map()};
   $('#toLogin').hidden=true;$('#who').innerHTML='';$('#menu').hidden=true;
   document.body.classList.add('login');
-  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p><p style="font-size:12px;color:#9fb8cb;margin-top:6px">版 1211-2022</p></div>
+  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p><p style="font-size:12px;color:#9fb8cb;margin-top:6px">版 1211-2023</p></div>
   <form class="card" id="lg"><div class="mbadge">管理者ログイン</div><label>名前</label><input id="nm" required autocomplete="username" value="${esc(store.get('np_name')||'')}">
   <label>暗証番号</label><div class="pwrap"><input id="pw" type="password" required autocomplete="current-password"><button type="button" id="eye" class="eye">表示</button></div>
   <div class="errbox" id="err" role="alert"></div><button class="big" id="go">ログイン</button></form>
@@ -424,6 +425,7 @@ function invoice(name,ym,back){
   const field=(k,t,v,type)=>`<label>${t}</label><input data-k="${esc(k)}" type="${type||'text'}" value="${esc(v||'')}">`;
   const siteNames=[...new Set(list.map(l=>l.site))];
   $('#app').innerHTML=`<div class="card noprint">
+  <button type="button" class="cback" id="back2">‹ 戻る</button>
   ${list.length?'':'<p style="color:#b33;font-weight:bold;margin:0">'+m+'月の記録がまだありません。右上の「戻る」を押して、現場名を送信すると、表と金額が入ります。</p>'}
   ${boss?`<label>基本の単価(1件)${r.tax==='10'?'・税抜':''}</label><select data-k="base">${priceOptions(r.base)}</select>`:''}
   <details id="d1" ${boss?'':'hidden'}><summary>現場別の単価</summary>${siteNames.map((n,i)=>`<label>${esc(n)}</label><select data-site="${i}"><option value="">基本の単価</option>${priceOptions(+r.sites[n]||0)}</select>`).join('')}</details>
@@ -440,7 +442,7 @@ function invoice(name,ym,back){
   <thead><tr><th>日</th><th>現場名</th><th>数量</th><th>単価${r.tax==='10'?'(税抜)':''}</th><th>金額${r.tax==='10'?'(税抜)':''}</th></tr></thead><tbody>${rows}</tbody>
   <tfoot>${r.tax==='10'?foot('税抜金額合計 10%対象',num(sub))+foot('消費税等 10%',num(tax)):foot('小計',num(sub))}${extra.map(([t,v])=>foot(lb(t)+'(立替・税込)',num(v))).join('')}${foot(r.tax==='10'?'合計(税込)':'合計',yen(total))}</tfoot></table>
   <div class="foot"><span>${r.bank?'お振込先: '+esc(r.bank):''}</span><span>${y}年${m}月${last}日</span></div></div></div>`;
-  fit();
+  fit();document.getElementById("back2").onclick=back;
   $('[data-k=tax]').value=r.tax;
   document.querySelectorAll('[data-site]').forEach(i=>i.value=r.sites[siteNames[i.dataset.site]]||'');
   const again=()=>{rates[name]=r;save('nippo_rates',rates);const o=[$('#d1').open,$('#d2').open];invoice(name,ym,back);$('#d1').open=o[0];$('#d2').open=o[1]};
