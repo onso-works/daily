@@ -191,6 +191,8 @@ body{background:#f6f7f9;color:#18181b;font-size:17px}
 #toLogin .big{background:none;border:0;box-shadow:none;color:#5b6675;font-size:16px;margin-top:4px}
 #app #me{display:flex;justify-content:space-between;align-items:center;border:0;padding:0 4px;min-height:32px;letter-spacing:0;color:#18181b}
 #app #me::after{content:"›";font-size:24px;color:#9aa6b2}
+.item.sitem{flex-wrap:wrap;justify-content:flex-end}
+.item.sitem>div{flex:0 0 100%}
 header #menu{display:none!important}
 header #out[hidden]{display:none}
 </style>
@@ -207,7 +209,7 @@ header #out[hidden]{display:none}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const API="https://script.google.com/macros/s/AKfycbyNdRjq_Y0JnJYHplG8ndTwKSbM7TmxpqNXwLkXHGp-4VVb3ekVeWZO4-gSB2J08uM5/exec";
-const BUILD="1211-2023";
+const BUILD="1222-1429";
 // 本番の保存: Google(Code.gs)とのやりとり。build.js が画面に組み込む
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 let cloud={rates:{},sent:new Map(),sentRates:new Map()}, queue=Promise.resolve(), token=store.get('np_token'), isAdmin=false;
@@ -258,6 +260,15 @@ async function openData(){
     push();
   }
   if(isAdmin){month=today().slice(0,7);admin()}else{user=d.name;worker()}
+}
+// 現場名の変更(管理者)。表の日報もサーバー側でまとめて直す
+function renameSite(c,o,n){
+  queue=queue.then(async()=>{
+    const r=await api({action:'renamesite',client:c,old:o,name:n});
+    siteList=r.sites||siteList;
+    logs.forEach(l=>{if(l.site===o&&(!l.client||l.client===c)){const same=cloud.sent.get(l.id)===shape(l);l.site=n;if(same)cloud.sent.set(l.id,shape(l))}});
+    admin();say('現場名を変更しました')
+  }).catch(()=>say('現場名を変更できませんでした。通信環境の良い場所で再度お試しください'));
 }
 // 古い画面が残っていたら、自動で新しい画面に入れ替える
 async function checkUpdate(){
@@ -360,7 +371,7 @@ function login(){
   user=null;photo='';token=null;store.set('np_token',null);logs=[];cloud={rates:{},sent:new Map(),sentRates:new Map()};
   $('#toLogin').hidden=true;$('#who').innerHTML='';$('#menu').hidden=true;
   document.body.classList.add('login');
-  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p><p style="font-size:12px;color:#9fb8cb;margin-top:6px">版 1211-2023</p></div>
+  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p><p style="font-size:12px;color:#9fb8cb;margin-top:6px">版 1222-1429</p></div>
   <form class="card" id="lg"><div class="mbadge">管理者ログイン</div><label>名前</label><input id="nm" required autocomplete="username" value="${esc(store.get('np_name')||'')}">
   <label>暗証番号</label><div class="pwrap"><input id="pw" type="password" required autocomplete="current-password"><button type="button" id="eye" class="eye">表示</button></div>
   <div class="errbox" id="err" role="alert"></div><button class="big" id="go">ログイン</button></form>
@@ -538,7 +549,7 @@ function admin(){setTimeout(home);
   <label>元請</label><select id="rc">${clientList().map(c=>`<option>${esc(c)}</option>`).join('')}<option value="__new">＋ 新しい元請を入力</option></select>
   <input id="rcn" placeholder="元請名を入力" hidden style="margin-top:8px"><label>現場名</label><input id="rs" placeholder="現場名を入力"><label>営業担当</label><select id="rsl"><option>川原</option><option>久原</option></select>
   <button class="big" id="radd">登録</button>
-  ${[...new Set(siteList.map(x=>x[0]))].map(c=>`<details class="rc" data-c="${esc(c)}"${window.rOpen&&window.rOpen[c]?" open":""} style="margin-top:10px;border-top:1px solid #e3e6ea;padding-top:6px"><summary style="font-weight:800;font-size:18px;cursor:pointer;padding:8px 0;list-style:none;display:flex;justify-content:space-between"><span>${esc(c)} <small style="color:#566270;font-weight:600">${siteList.filter(x=>x[0]===c).length}件</small></span><span style="color:#1b6fb0">▼</span></summary>${siteList.map((x,i)=>x[0]===c?`<div class="item"><div>${esc(x[1])}</div><button type="button" class="x" data-rsw="${i}" style="color:#1b6fb0;font-weight:800">営業 ${esc(x[2]||'未定')}</button><button type="button" class="x" data-rdel="${i}">削除</button></div>`:'').join('')}</details>`).join('')}</div>
+  ${[...new Set(siteList.map(x=>x[0]))].map(c=>`<details class="rc" data-c="${esc(c)}"${window.rOpen&&window.rOpen[c]?" open":""} style="margin-top:10px;border-top:1px solid #e3e6ea;padding-top:6px"><summary style="font-weight:800;font-size:18px;cursor:pointer;padding:8px 0;list-style:none;display:flex;justify-content:space-between"><span>${esc(c)} <small style="color:#566270;font-weight:600">${siteList.filter(x=>x[0]===c).length}件</small></span><span style="color:#1b6fb0">▼</span></summary>${siteList.map((x,i)=>x[0]===c?`<div class="item sitem"><div>${esc(x[1])}</div><button type="button" class="x" data-rsw="${i}" style="color:#1b6fb0;font-weight:800">営業 ${esc(x[2]||'未定')}</button><button type="button" class="x" data-red="${i}" style="color:#1b6fb0;font-weight:800">編集</button><button type="button" class="x" data-rdel="${i}">削除</button></div>`:'').join('')}</details>`).join('')}</div>
   ${kpi}${table('現場別 人工','site')}${table('職人別 人工','name')}${fold('日報一覧',list.map(l=>item(l,true)).join('')||'<p>記録がありません</p>')}`;
   $('#mon').onchange=e=>{month=e.target.value;admin()};
   $('#rc').onchange=()=>{$('#rcn').hidden=$('#rc').value!=='__new'};
@@ -546,7 +557,7 @@ function admin(){setTimeout(home);
     if(!c||!n){say('元請と現場名を入れてください');return}
     if(siteList.some(x=>x[0]===c&&x[1]===n)){say('すでに登録されています');return}
     siteList.push([c,n,$('#rsl').value]);save('nippo_sitelist',siteList);admin()};
-  window.rOpen=window.rOpen||{};document.querySelectorAll('details.rc').forEach(d=>d.ontoggle=()=>{window.rOpen[d.dataset.c]=d.open});document.querySelectorAll('[data-rsw]').forEach(b=>b.onclick=()=>{const x=siteList[+b.dataset.rsw];x[2]=x[2]==='川原'?'久原':'川原';save('nippo_sitelist',siteList);admin()});document.querySelectorAll('[data-rdel]').forEach(b=>b.onclick=()=>{siteList.splice(+b.dataset.rdel,1);save('nippo_sitelist',siteList);admin()});
+  window.rOpen=window.rOpen||{};document.querySelectorAll('details.rc').forEach(d=>d.ontoggle=()=>{window.rOpen[d.dataset.c]=d.open});document.querySelectorAll('[data-red]').forEach(b=>b.onclick=()=>{const [c,o]=siteList[+b.dataset.red];askText('現場名を編集(元請: '+c+')',n=>{n=n.slice(0,100);if(n===o)return;if(siteList.some(x=>x[0]===c&&x[1]===n)){say('同じ現場名が登録されています');return}renameSite(c,o,n)},o)});document.querySelectorAll('[data-rsw]').forEach(b=>b.onclick=()=>{const x=siteList[+b.dataset.rsw];x[2]=x[2]==='川原'?'久原':'川原';save('nippo_sitelist',siteList);admin()});document.querySelectorAll('[data-rdel]').forEach(b=>b.onclick=()=>{siteList.splice(+b.dataset.rdel,1);save('nippo_sitelist',siteList);admin()});
   $('#csv').onclick=()=>saveFile(`現場日報_${month}.csv`,csvBlob([['日付','元請','現場名','営業担当','職人','開始','終了',...TYPES.map(t=>lb(t)+'(円)'),'領収書の枚数'],...list.map(l=>[l.date,l.client||'',l.site,l.sales||'',l.name,l.start,l.end,...TYPES.map(t=>paid(l,t)),l.receipts.length])]));
   $('#mpdf').onclick=()=>saveList(list);
   if(all.length){const sel=()=>picked=all[+($('#who2').value||0)];
@@ -591,10 +602,10 @@ function openList(title,items,cb,add){
   items.forEach(t=>{const d=document.createElement('div');d.textContent=t;d.onclick=()=>{closeWheel();setTimeout(()=>cb(t),60)};list.append(d)});
   showWheel();
 }
-function askText(title,cb){
+function askText(title,cb,val){
   const list=$('#wlist');list.textContent='';
   const h=document.createElement('div');h.textContent=title;h.style.cssText='font-size:15px;color:#33404d;font-weight:700;pointer-events:none';
-  const inp=document.createElement('input');inp.placeholder='入力してください';inp.style.cssText='width:100%;margin:12px 0';
+  const inp=document.createElement('input');inp.placeholder='入力してください';inp.value=val||'';inp.style.cssText='width:100%;margin:12px 0';
   const b=document.createElement('button');b.type='button';b.className='big';b.textContent='確定';
   b.onclick=()=>{const v=inp.value.trim();if(!v){say('入力してください');return}closeWheel();setTimeout(()=>cb(v),60)};
   list.append(h,inp,b);showWheel();inp.focus();
