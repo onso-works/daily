@@ -62,7 +62,7 @@ td.n,th.n{text-align:right}
 .sheet .inv tfoot tr:last-child td{font-weight:bold;font-size:16px}
 .sheet select.pi{-webkit-appearance:none;appearance:none;display:block;width:100%;border:0;padding:0;margin:0;border-radius:0;background:#fff8d6;text-align:right;font:inherit;line-height:1.25;height:1.25em}
 .foot{display:flex;justify-content:space-between;margin-top:3mm;gap:6mm}
-@media print{.sheet{transform:none!important}.fitbox{height:auto!important}.sheet select.pi{background:none}@page{size:A4;margin:0}header,.noprint{display:none!important}body{background:#fff}main{max-width:none;padding:0;margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{break-inside:avoid}}
+@media print{.sheet button.sn{background:none!important}.sheet{transform:none!important}.fitbox{height:auto!important}.sheet select.pi{background:none}@page{size:A4;margin:0}header,.noprint{display:none!important}body{background:#fff}main{max-width:none;padding:0;margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{break-inside:avoid}}
 #msg{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#16202a;color:#fff;padding:12px 18px;border-radius:12px;display:none;z-index:9;width:max-content;max-width:90%}
 select.wheeled{display:none!important}
 .wbtn>span+span{font-size:11px;color:#8a949e;align-self:center}
@@ -193,6 +193,7 @@ body{background:#f6f7f9;color:#18181b;font-size:17px}
 #app #me::after{content:"›";font-size:24px;color:#9aa6b2}
 .item.sitem{flex-wrap:wrap;justify-content:flex-end}
 .item.sitem>div{flex:0 0 100%}
+#app .sheet button.sn{display:block;width:100%;min-height:0;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:#fff8d6;color:inherit;font:inherit;line-height:1.25;letter-spacing:inherit;text-align:left;cursor:pointer}
 header #menu{display:none!important}
 header #out[hidden]{display:none}
 </style>
@@ -209,7 +210,7 @@ header #out[hidden]{display:none}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const API="https://script.google.com/macros/s/AKfycbyNdRjq_Y0JnJYHplG8ndTwKSbM7TmxpqNXwLkXHGp-4VVb3ekVeWZO4-gSB2J08uM5/exec";
-const BUILD="1222-1429";
+const BUILD="1225-1255";
 // 本番の保存: Google(Code.gs)とのやりとり。build.js が画面に組み込む
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 let cloud={rates:{},sent:new Map(),sentRates:new Map()}, queue=Promise.resolve(), token=store.get('np_token'), isAdmin=false;
@@ -262,12 +263,14 @@ async function openData(){
   if(isAdmin){month=today().slice(0,7);admin()}else{user=d.name;worker()}
 }
 // 現場名の変更(管理者)。表の日報もサーバー側でまとめて直す
-function renameSite(c,o,n){
+function renameSite(c,o,n,done){
   queue=queue.then(async()=>{
     const r=await api({action:'renamesite',client:c,old:o,name:n});
     siteList=r.sites||siteList;
     logs.forEach(l=>{if(l.site===o&&(!l.client||l.client===c)){const same=cloud.sent.get(l.id)===shape(l);l.site=n;if(same)cloud.sent.set(l.id,shape(l))}});
-    admin();say('現場名を変更しました')
+    // 現場別の単価も新しい名前に引き継ぐ(表の方はサーバーが直す)
+    for(const [k,v] of Object.entries(cloud.rates))if(v.sites&&v.sites[o]!==undefined){const same=cloud.sentRates.get(k)===JSON.stringify(v);v.sites[n]=v.sites[o];if(same)cloud.sentRates.set(k,JSON.stringify(v))}
+    (done||admin)();say('現場名を変更しました')
   }).catch(()=>say('現場名を変更できませんでした。通信環境の良い場所で再度お試しください'));
 }
 // 古い画面が残っていたら、自動で新しい画面に入れ替える
@@ -340,6 +343,7 @@ async function savePdf(filename){
     const c=await html2canvas($('.sheet'),{scale:2,backgroundColor:'#fff',windowWidth:1000,onclone:d=>{
       const sh=d.querySelector('.sheet');sh.style.transform='none';sh.style.marginLeft=0;sh.parentElement.style.overflow='visible';
       d.querySelectorAll('.wbtn.pi').forEach(b=>b.remove());
+      d.querySelectorAll('button.sn').forEach(b=>{const v=d.createElement('div');v.textContent=b.textContent;b.replaceWith(v)});
       d.querySelectorAll('select.pi').forEach(i=>{i.classList.remove('wheeled');const v=d.createElement('div');v.textContent=i.options[i.selectedIndex].text.replace('¥','');i.replaceWith(v)})}});
     const pdf=new jspdf.jsPDF({unit:'mm',format:'a4'}), k=Math.min(210/c.width,297/c.height);
     pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',(210-c.width*k)/2,0,c.width*k,c.height*k);
@@ -371,7 +375,7 @@ function login(){
   user=null;photo='';token=null;store.set('np_token',null);logs=[];cloud={rates:{},sent:new Map(),sentRates:new Map()};
   $('#toLogin').hidden=true;$('#who').innerHTML='';$('#menu').hidden=true;
   document.body.classList.add('login');
-  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p><p style="font-size:12px;color:#9fb8cb;margin-top:6px">版 1222-1429</p></div>
+  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p><p style="font-size:12px;color:#9fb8cb;margin-top:6px">版 1225-1255</p></div>
   <form class="card" id="lg"><div class="mbadge">管理者ログイン</div><label>名前</label><input id="nm" required autocomplete="username" value="${esc(store.get('np_name')||'')}">
   <label>暗証番号</label><div class="pwrap"><input id="pw" type="password" required autocomplete="current-password"><button type="button" id="eye" class="eye">表示</button></div>
   <div class="errbox" id="err" role="alert"></div><button class="big" id="go">ログイン</button></form>
@@ -430,7 +434,7 @@ function invoice(name,ym,back){
   for(let d=1;d<=31;d++){
     const day=d<=last?list.filter(l=>+l.date.slice(8)===d):[];
     const col=fn=>day.map(l=>'<div>'+fn(l)+'</div>').join('');
-    rows+=`<tr><td class="c">${d<=last?d:''}</td><td>${col(l=>esc(tag(l)))}</td><td class="c">${col(()=>1)}</td><td class="n">${col(l=>boss?'<select class="pi" aria-label="単価" data-id="'+l.id+'">'+priceOptions(price(l))+'</select>':num(price(l)))}</td><td class="n">${col(l=>num(price(l)))}</td></tr>`;
+    rows+=`<tr><td class="c">${d<=last?d:''}</td><td>${col(l=>boss?'<button type="button" class="sn" data-sn="'+l.id+'">'+esc(tag(l))+'</button>':esc(tag(l)))}</td><td class="c">${col(()=>1)}</td><td class="n">${col(l=>boss?'<select class="pi" aria-label="単価" data-id="'+l.id+'">'+priceOptions(price(l))+'</select>':num(price(l)))}</td><td class="n">${col(l=>num(price(l)))}</td></tr>`;
   }
   const foot=(t,v)=>`<tr><td colspan="4" class="n">${t}</td><td class="n">${v}</td></tr>`;
   const field=(k,t,v,type)=>`<label>${t}</label><input data-k="${esc(k)}" type="${type||'text'}" value="${esc(v||'')}">`;
@@ -461,6 +465,10 @@ function invoice(name,ym,back){
   document.querySelectorAll('[data-site]').forEach(i=>i.onchange=()=>{const n=siteNames[i.dataset.site];r.sites[n]=i.value;list.filter(l=>l.site===n).forEach(l=>delete l.price);save('nippo_logs',logs);again()});
   // 同じ現場でも日によって金額が違うときは、表の単価を直接直す
   document.querySelectorAll('.pi').forEach(i=>i.onchange=()=>{const l=logs.find(x=>x.id==i.dataset.id);l.price=+i.value.replace(/[^0-9]/g,'')||0;save('nippo_logs',logs);again()});
+  // 現場名を押すと直せる(管理者)。同じ現場の日はまとめて変わる
+  document.querySelectorAll('[data-sn]').forEach(b=>b.onclick=()=>{const l=logs.find(x=>x.id==b.dataset.sn),c=l.client||'',o=l.site;
+    askText('現場名を編集'+(c?'(元請: '+c+')':''),n=>{n=n.slice(0,100);if(n===o)return;if(siteList.some(x=>x[0]===c&&x[1]===n)){say('同じ現場名が登録されています');return}renameSite(c,o,n,()=>invoice(name,ym,back))},o)});
+  if(boss&&list.length)$('.fitbox').insertAdjacentHTML('beforebegin','<p class="noprint" style="margin:0 4px 8px;color:#566270;font-size:14px">現場名・単価を押すと編集できます</p>');
   $('#prof').onclick=()=>profile(name,()=>invoice(name,ym,back));
   $('#xl').onclick=()=>saveFile(`請求書_${name}_${ym}.csv`,csvBlob([['請求書',ym],['宛先','オンソー有限会社 御中'],['請求元',r.company||name],['住所',r.addr],['登録番号',r.reg],[],
     ['日付','現場名','数量','単価','金額'],...list.map(l=>[l.date,tag(l),1,price(l),price(l)]),[],['','','','小計',sub],['','','','消費税',tax],...extra.map(([t,v])=>['','','',lb(t)+'(立替・税込)',v]),['','','','合計',total]]));
