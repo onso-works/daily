@@ -210,7 +210,7 @@ header #out[hidden]{display:none}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const API="https://script.google.com/macros/s/AKfycbyNdRjq_Y0JnJYHplG8ndTwKSbM7TmxpqNXwLkXHGp-4VVb3ekVeWZO4-gSB2J08uM5/exec";
-const BUILD="1225-1255";
+const BUILD="1225-1326";
 // 本番の保存: Google(Code.gs)とのやりとり。build.js が画面に組み込む
 const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 let cloud={rates:{},sent:new Map(),sentRates:new Map()}, queue=Promise.resolve(), token=store.get('np_token'), isAdmin=false;
@@ -375,7 +375,7 @@ function login(){
   user=null;photo='';token=null;store.set('np_token',null);logs=[];cloud={rates:{},sent:new Map(),sentRates:new Map()};
   $('#toLogin').hidden=true;$('#who').innerHTML='';$('#menu').hidden=true;
   document.body.classList.add('login');
-  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p><p style="font-size:12px;color:#9fb8cb;margin-top:6px">版 1225-1255</p></div>
+  $('#app').innerHTML=`<div class="hero"><svg viewBox="0 0 60 80" aria-hidden="true"><path fill="#4fd1b5" d="M12 61C0 42 6 9 31 6c8-1 15 2 19 8C40 33 27 49 12 61Z"/><path fill="#2f86d6" d="M48 19c12 19 6 52-19 55-8 1-15-2-19-8 10-19 23-35 38-47Z"/></svg><h1>現場日報</h1><p>オンソー有限会社</p><p style="font-size:12px;color:#9fb8cb;margin-top:6px">版 1225-1326</p></div>
   <form class="card" id="lg"><div class="mbadge">管理者ログイン</div><label>名前</label><input id="nm" required autocomplete="username" value="${esc(store.get('np_name')||'')}">
   <label>暗証番号</label><div class="pwrap"><input id="pw" type="password" required autocomplete="current-password"><button type="button" id="eye" class="eye">表示</button></div>
   <div class="errbox" id="err" role="alert"></div><button class="big" id="go">ログイン</button></form>
@@ -465,10 +465,17 @@ function invoice(name,ym,back){
   document.querySelectorAll('[data-site]').forEach(i=>i.onchange=()=>{const n=siteNames[i.dataset.site];r.sites[n]=i.value;list.filter(l=>l.site===n).forEach(l=>delete l.price);save('nippo_logs',logs);again()});
   // 同じ現場でも日によって金額が違うときは、表の単価を直接直す
   document.querySelectorAll('.pi').forEach(i=>i.onchange=()=>{const l=logs.find(x=>x.id==i.dataset.id);l.price=+i.value.replace(/[^0-9]/g,'')||0;save('nippo_logs',logs);again()});
-  // 現場名を押すと直せる(管理者)。同じ現場の日はまとめて変わる
+  // 現場名を押すと、その行の現場名の編集か削除ができる(管理者)
   document.querySelectorAll('[data-sn]').forEach(b=>b.onclick=()=>{const l=logs.find(x=>x.id==b.dataset.sn),c=l.client||'',o=l.site;
-    askText('現場名を編集'+(c?'(元請: '+c+')':''),n=>{n=n.slice(0,100);if(n===o)return;if(siteList.some(x=>x[0]===c&&x[1]===n)){say('同じ現場名が登録されています');return}renameSite(c,o,n,()=>invoice(name,ym,back))},o)});
-  if(boss&&list.length)$('.fitbox').insertAdjacentHTML('beforebegin','<p class="noprint" style="margin:0 4px 8px;color:#566270;font-size:14px">現場名・単価を押すと編集できます</p>');
+    const day=+l.date.slice(5,7)+'月'+(+l.date.slice(8))+'日';
+    const edit=()=>askText('現場名を編集'+(c?'(元請: '+c+')':''),n=>{n=n.slice(0,100);if(n===o)return;if(siteList.some(x=>x[0]===c&&x[1]===n)){say('同じ現場名が登録されています');return}renameSite(c,o,n,()=>invoice(name,ym,back))},o);
+    // 削除は、日付と現場名を見せて確かめてから
+    const del=()=>{const money=paid(l),pics=l.receipts.length;
+      openList(day+' '+tag(l)+' の行を削除します。元に戻せません。'+(pics?'この行の領収書'+pics+'枚'+(money?'('+yen(money)+')':'')+'も一緒に消えます。':''),['削除する'],()=>{logs=logs.filter(x=>x.id!==l.id);save('nippo_logs',logs);invoice(name,ym,back);say('削除しました')});
+      $('#wlist').lastChild.style.cssText='color:#b33;font-weight:800'};
+    openList(day+' '+tag(l),['現場名を編集','この行を削除'],t=>t==='現場名を編集'?edit():del());
+    $('#wlist').lastChild.style.color='#b33'});
+  if(boss&&list.length)$('.fitbox').insertAdjacentHTML('beforebegin','<p class="noprint" style="margin:0 4px 8px;color:#566270;font-size:14px">現場名を押すと編集・削除、単価を押すと変更できます</p>');
   $('#prof').onclick=()=>profile(name,()=>invoice(name,ym,back));
   $('#xl').onclick=()=>saveFile(`請求書_${name}_${ym}.csv`,csvBlob([['請求書',ym],['宛先','オンソー有限会社 御中'],['請求元',r.company||name],['住所',r.addr],['登録番号',r.reg],[],
     ['日付','現場名','数量','単価','金額'],...list.map(l=>[l.date,tag(l),1,price(l),price(l)]),[],['','','','小計',sub],['','','','消費税',tax],...extra.map(([t,v])=>['','','',lb(t)+'(立替・税込)',v]),['','','','合計',total]]));
@@ -605,7 +612,7 @@ function showWheel(){
 }
 function openList(title,items,cb,add){
   const list=$('#wlist');list.textContent='';
-  const h=document.createElement('div');h.textContent=title;h.style.cssText='font-size:14px;color:#566270;font-weight:700;pointer-events:none';list.append(h);
+  const h=document.createElement('div');h.textContent=title;h.style.cssText='font-size:14px;color:#566270;font-weight:700;pointer-events:none;white-space:normal;line-height:1.6;overflow-wrap:anywhere;height:auto';list.append(h);
   if(add){const d=document.createElement('div');d.textContent=add.label;d.style.cssText='color:#1b6fb0;font-weight:800';d.onclick=()=>{closeWheel();setTimeout(add.run,60)};list.append(d)}
   items.forEach(t=>{const d=document.createElement('div');d.textContent=t;d.onclick=()=>{closeWheel();setTimeout(()=>cb(t),60)};list.append(d)});
   showWheel();
